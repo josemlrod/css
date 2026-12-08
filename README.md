@@ -53,6 +53,7 @@ The operator console at `/admin` uses [Convex Auth](https://labs.convex.dev/auth
 | `JWT_PRIVATE_KEY`, `JWKS`, `SITE_URL` | Run `npx @convex-dev/auth` once per deployment to generate them. `SITE_URL` is the app origin, e.g. `http://localhost:5173` |
 | `OPERATOR_ALLOWED_EMAILS` | Comma-separated emails allowed to sign up and use `/admin`. Removing an email signs that Operator out on their next request |
 | `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | Same values as the app. Convex sends the sign-in link and the sign-up code |
+| `CONVEX_SERVER_SECRET` | Same value as the app. Without it, the app can't read or write tours, Checkout Attempts or Bookings, and Operator sign-in fails, all with `Unauthorized` |
 
 ## Scripts
 
