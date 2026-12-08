@@ -107,9 +107,7 @@ describe('Booking Communication email content', () => {
     expect(email.text).toContain('Total: $158.00');
     expect(email.text).toContain('Meeting point: City Market');
     expect(email.text).toContain(`Manage or cancel booking: ${manageUrl}`);
-    expect(email.html).toContain(
-      "we can't wait to share Savannah's most iconic film locations",
-    );
+    expect(email.html).toContain('most iconic film locations and behind-the-scenes stories');
     expect(email.html).toContain('Cinematic Sites of Savannah Team');
     expect(email.html).toContain('Manage cancellation');
     expect(email.html).toContain(
@@ -171,6 +169,9 @@ describe('Booking Communication email content', () => {
       'Email: cinematicsitesofsavannah@gmail.com\nPhone: 912-644-0361',
     );
     expect(email.html).toContain('href="tel:+19126440361"');
+    expect(email.html).toContain('alt="Cinematic Sites of Savannah"');
+    expect(email.html).toContain('Hi Test Booker,');
+    expect(email.html).toContain('$158.00</td>');
     expect(email.text.includes('Cancellation Policy')).toBe(Boolean(policy));
     if (policy) {
       expect(email.text).toContain(policy);

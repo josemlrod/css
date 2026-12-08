@@ -205,25 +205,20 @@ Cinematic Sites of Savannah Team
 Manage or cancel booking: ${booking.cancelUrl}${bookerFooterText(RESCHEDULING_POLICY)}`;
 }
 
-function newBookingHtml(booking: NewBookingCommunication) {
-  const tourName = escapeHtml(booking.tourName);
-  const date = escapeHtml(formatDate(booking.date));
-  const time = escapeHtml(booking.time);
-  const guests = `${booking.guests} ${booking.guests === 1 ? 'guest' : 'guests'}`;
-  const total = currency.format(booking.total);
-  const meetingPoint = escapeHtml(booking.meetingPoint);
-  const cancelUrl = escapeHtml(booking.cancelUrl);
+// The branded frame every Booker email shares: logo header, white card, orange closing bar.
+function bookerEmailHtml(title: string, content: string) {
+  const escapedTitle = escapeHtml(title);
 
   return `<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Your ${tourName} is all set</title>
+    <title>${escapedTitle}</title>
   </head>
   <body style="margin:0;background:#f7f7f7;color:#171717;font-family:Arial,sans-serif;">
     <div style="display:none;max-height:0;overflow:hidden;">
-      Your ${tourName} is all set.
+      ${escapedTitle}.
     </div>
 
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f7f7f7;padding:32px 16px;">
@@ -238,66 +233,7 @@ function newBookingHtml(booking: NewBookingCommunication) {
 
             <tr>
               <td style="padding:28px 32px;">
-                <h1 style="margin:0;color:#123449;font-size:30px;line-height:1.15;font-weight:700;">
-                  Your tour is all set
-                </h1>
-                <p style="margin:13px 0 0;font-size:16px;line-height:1.65;color:#171717;">
-                  Hi there! Thank you so much for booking with Cinematic Sites of Savannah. We're excited to have you join us!
-                </p>
-                <p style="margin:18px 0 22px;font-size:15px;line-height:1.65;color:#404040;">
-                  Your tour is all set, and we can't wait to share Savannah's most iconic film locations and behind-the-scenes stories with you. If you have any questions before the tour, need directions, or have special requests, feel free to reach out anytime.
-                </p>
-
-                <h2 style="margin:0 0 16px;font-size:18px;line-height:1.3;color:#171717;">
-                  ${tourName}
-                </h2>
-
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e5e5e5;border-radius:8px;background:#ffffff;">
-                  <tr>
-                    <td style="padding:16px;border-bottom:1px solid #e5e5e5;color:#737373;font-size:14px;">Date</td>
-                    <td align="right" style="padding:16px;border-bottom:1px solid #e5e5e5;font-weight:600;font-size:14px;color:#171717;">${date}</td>
-                  </tr>
-                  <tr>
-                    <td style="padding:16px;border-bottom:1px solid #e5e5e5;color:#737373;font-size:14px;">Time</td>
-                    <td align="right" style="padding:16px;border-bottom:1px solid #e5e5e5;font-weight:600;font-size:14px;color:#171717;">${time}</td>
-                  </tr>
-                  <tr>
-                    <td style="padding:16px;border-bottom:1px solid #e5e5e5;color:#737373;font-size:14px;">Party size</td>
-                    <td align="right" style="padding:16px;border-bottom:1px solid #e5e5e5;font-weight:600;font-size:14px;color:#171717;">${guests}</td>
-                  </tr>${booking.guestNames.length ? `
-                  <tr>
-                    <td style="padding:16px;border-bottom:1px solid #e5e5e5;color:#737373;font-size:14px;">Joining you</td>
-                    <td align="right" style="padding:16px;border-bottom:1px solid #e5e5e5;font-weight:600;font-size:14px;color:#171717;">${booking.guestNames.map(escapeHtml).join(', ')}</td>
-                  </tr>` : ''}
-                  <tr>
-                    <td style="padding:16px;color:#737373;font-size:14px;">Total</td>
-                    <td align="right" style="padding:16px;font-size:20px;font-weight:700;color:#171717;">${total}</td>
-                  </tr>
-                </table>
-
-                <div style="margin-top:18px;padding:18px;border-radius:8px;background:#b7d1dc;border:1px solid #a8c5d1;">
-                  <p style="margin:0 0 6px;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:#123449;">
-                    Meeting point
-                  </p>
-                  <p style="margin:0;font-size:16px;line-height:1.5;font-weight:600;color:#171717;">
-                    ${meetingPoint}
-                  </p>
-                </div>
-
-                <p style="margin:24px 0 0;font-size:16px;line-height:1.6;color:#171717;">
-                  We look forward to exploring the city with you and giving you a fun, memorable experience!
-                </p>
-                <p style="margin:16px 0 0;font-size:16px;line-height:1.6;color:#171717;">
-                  See you soon,<br />
-                  Cinematic Sites of Savannah Team
-                </p>
-
-                <div style="margin-top:26px;">
-                  <p style="margin:16px 0 0;font-size:14px;color:#737373;line-height:1.5;">
-                    Need to cancel? <a href="${cancelUrl}" style="color:#123449;font-weight:600;">Manage cancellation</a>
-                  </p>
-                </div>
-                ${bookerFooterHtml(RESCHEDULING_POLICY)}
+                ${content}
               </td>
             </tr>
 
@@ -312,6 +248,94 @@ function newBookingHtml(booking: NewBookingCommunication) {
 </html>`;
 }
 
+// The heading, greeting, and message that open every Booker email.
+function bookerIntroHtml(heading: string, greeting: string, message: string) {
+  return `<h1 style="margin:0;color:#123449;font-size:30px;line-height:1.15;font-weight:700;">
+                  ${escapeHtml(heading)}
+                </h1>
+                <p style="margin:13px 0 0;font-size:16px;line-height:1.65;color:#171717;">
+                  ${escapeHtml(greeting)}
+                </p>
+                <p style="margin:18px 0 22px;font-size:15px;line-height:1.65;color:#404040;">
+                  ${escapeHtml(message)}
+                </p>`;
+}
+
+// The tour name over its details. The last row is the amount, shown larger.
+function tourDetailsHtml(tourName: string, rows: [label: string, value: string][]) {
+  const cells = rows
+    .map(([label, value], index) => {
+      const last = index === rows.length - 1;
+      const border = last ? '' : 'border-bottom:1px solid #e5e5e5;';
+      const valueStyle = last ? 'font-size:20px;font-weight:700;' : 'font-weight:600;font-size:14px;';
+
+      return `<tr>
+                    <td style="padding:16px;${border}color:#737373;font-size:14px;">${escapeHtml(label)}</td>
+                    <td align="right" style="padding:16px;${border}${valueStyle}color:#171717;">${escapeHtml(value)}</td>
+                  </tr>`;
+    })
+    .join('\n                  ');
+
+  return `<h2 style="margin:0 0 16px;font-size:18px;line-height:1.3;color:#171717;">
+                  ${escapeHtml(tourName)}
+                </h2>
+
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e5e5e5;border-radius:8px;background:#ffffff;">
+                  ${cells}
+                </table>`;
+}
+
+function whenRows(booking: Communication): [string, string][] {
+  return [
+    ['Date', formatDate(booking.date)],
+    ['Time', booking.time],
+    ['Party size', `${booking.guests} ${booking.guests === 1 ? 'guest' : 'guests'}`],
+  ];
+}
+
+function newBookingHtml(booking: NewBookingCommunication) {
+  return bookerEmailHtml(
+    `Your ${booking.tourName} is all set`,
+    `${bookerIntroHtml(
+      'Your tour is all set',
+      "Hi there! Thank you so much for booking with Cinematic Sites of Savannah. We're excited to have you join us!",
+      "Your tour is all set, and we can't wait to share Savannah's most iconic film locations and behind-the-scenes stories with you. If you have any questions before the tour, need directions, or have special requests, feel free to reach out anytime.",
+    )}
+
+                ${tourDetailsHtml(booking.tourName, [
+                  ...whenRows(booking),
+                  ...(booking.guestNames.length
+                    ? [['Joining you', booking.guestNames.join(', ')] as [string, string]]
+                    : []),
+                  ['Total', currency.format(booking.total)],
+                ])}
+
+                <div style="margin-top:18px;padding:18px;border-radius:8px;background:#b7d1dc;border:1px solid #a8c5d1;">
+                  <p style="margin:0 0 6px;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:#123449;">
+                    Meeting point
+                  </p>
+                  <p style="margin:0;font-size:16px;line-height:1.5;font-weight:600;color:#171717;">
+                    ${escapeHtml(booking.meetingPoint)}
+                  </p>
+                </div>
+
+                <p style="margin:24px 0 0;font-size:16px;line-height:1.6;color:#171717;">
+                  We look forward to exploring the city with you and giving you a fun, memorable experience!
+                </p>
+                <p style="margin:16px 0 0;font-size:16px;line-height:1.6;color:#171717;">
+                  See you soon,<br />
+                  Cinematic Sites of Savannah Team
+                </p>
+
+                <div style="margin-top:26px;">
+                  <p style="margin:16px 0 0;font-size:14px;color:#737373;line-height:1.5;">
+                    Need to cancel? <a href="${escapeHtml(booking.cancelUrl)}" style="color:#123449;font-weight:600;">Manage cancellation</a>
+                  </p>
+                </div>
+                ${bookerFooterHtml(RESCHEDULING_POLICY)}`,
+  );
+}
+
 function newBookingEmail(booking: NewBookingCommunication) {
   return {
     subject: `Your ${booking.tourName} is all set`,
@@ -320,122 +344,75 @@ function newBookingEmail(booking: NewBookingCommunication) {
   };
 }
 
-function capacityRefundEmail(booking: Communication) {
-  const details = `Tour: ${booking.tourName}
+// Refund and cancellation notices: what happened, then the tour and the amount refunded.
+function refundNoticeEmail(
+  booking: Communication,
+  { subject, heading, message, policy }: {
+    subject: string;
+    heading: string;
+    message: string;
+    policy?: Policy;
+  },
+): Email {
+  const fullSubject = `${booking.tourName} ${subject}`;
+  const greeting = `Hi ${booking.bookerName},`;
+
+  return {
+    subject: fullSubject,
+    text: `${greeting}
+
+${message}
+
+Tour: ${booking.tourName}
 Date: ${formatDate(booking.date)}
 Time: ${booking.time}
 Party size: ${booking.guests}
-Refund amount: ${currency.format(booking.total)}`;
+Refund amount: ${currency.format(booking.total)}${bookerFooterText(policy)}`,
+    html: bookerEmailHtml(
+      fullSubject,
+      `${bookerIntroHtml(heading, greeting, message)}
 
-  return {
-    subject: `${booking.tourName} refund requested`,
-    text: `Hi ${booking.bookerName},
-
-Your selected tour filled before payment completed. We requested a full refund to your original payment method.
-
-${details}${bookerFooterText()}`,
-    html: `<!doctype html>
-<html lang="en">
-  <head><meta charset="utf-8" /><title>${escapeHtml(booking.tourName)} refund requested</title></head>
-  <body style="font-family:Arial,sans-serif;color:#171717;">
-    <h1>Refund requested</h1>
-    <p>Hi ${escapeHtml(booking.bookerName)}, your selected tour filled before payment completed. We requested a full refund to your original payment method.</p>
-    <p><strong>Tour:</strong> ${escapeHtml(booking.tourName)}<br />
-    <strong>Date:</strong> ${escapeHtml(formatDate(booking.date))}<br />
-    <strong>Time:</strong> ${escapeHtml(booking.time)}<br />
-    <strong>Party size:</strong> ${booking.guests}<br />
-    <strong>Refund amount:</strong> ${currency.format(booking.total)}</p>
-    ${bookerFooterHtml()}
-  </body>
-</html>`,
+                ${tourDetailsHtml(booking.tourName, [
+                  ...whenRows(booking),
+                  ['Refund amount', currency.format(booking.total)],
+                ])}
+                ${bookerFooterHtml(policy)}`,
+    ),
   };
+}
+
+function capacityRefundEmail(booking: Communication) {
+  return refundNoticeEmail(booking, {
+    subject: 'refund requested',
+    heading: 'Refund requested',
+    message:
+      'Your selected tour filled before payment completed. We requested a full refund to your original payment method.',
+  });
 }
 
 function cancellationRefundRequestedEmail(booking: Communication) {
-  return {
-    subject: `${booking.tourName} cancellation received`,
-    text: `Hi ${booking.bookerName},
-
-Your booking is canceled. We requested a full refund to your original payment method.
-
-Tour: ${booking.tourName}
-Date: ${formatDate(booking.date)}
-Time: ${booking.time}
-Party size: ${booking.guests}
-Refund amount: ${currency.format(booking.total)}${bookerFooterText(CANCELLATION_POLICY)}`,
-    html: `<!doctype html>
-<html lang="en">
-  <head><meta charset="utf-8" /><title>${escapeHtml(booking.tourName)} cancellation received</title></head>
-  <body style="font-family:Arial,sans-serif;color:#171717;">
-    <h1>Booking canceled</h1>
-    <p>Hi ${escapeHtml(booking.bookerName)}, your booking is canceled. We requested a full refund to your original payment method.</p>
-    <p><strong>Tour:</strong> ${escapeHtml(booking.tourName)}<br />
-    <strong>Date:</strong> ${escapeHtml(formatDate(booking.date))}<br />
-    <strong>Time:</strong> ${escapeHtml(booking.time)}<br />
-    <strong>Party size:</strong> ${booking.guests}<br />
-    <strong>Refund amount:</strong> ${currency.format(booking.total)}</p>
-    ${bookerFooterHtml(CANCELLATION_POLICY)}
-  </body>
-</html>`,
-  };
+  return refundNoticeEmail(booking, {
+    subject: 'cancellation received',
+    heading: 'Booking canceled',
+    message: 'Your booking is canceled. We requested a full refund to your original payment method.',
+    policy: CANCELLATION_POLICY,
+  });
 }
 
 function cancellationRefundFailedEmail(booking: Communication) {
-  return {
-    subject: `${booking.tourName} cancellation needs support`,
-    text: `Hi ${booking.bookerName},
-
-We couldn't process your refund, so your booking is still active. Please try again later, or ${supportContact} and we'll help.
-
-Tour: ${booking.tourName}
-Date: ${formatDate(booking.date)}
-Time: ${booking.time}
-Party size: ${booking.guests}
-Refund amount: ${currency.format(booking.total)}${bookerFooterText()}`,
-    html: `<!doctype html>
-<html lang="en">
-  <head><meta charset="utf-8" /><title>${escapeHtml(booking.tourName)} cancellation needs support</title></head>
-  <body style="font-family:Arial,sans-serif;color:#171717;">
-    <h1>Cancellation needs support</h1>
-    <p>Hi ${escapeHtml(booking.bookerName)}, we couldn't process your refund, so your booking is still active. Please try again later, or ${escapeHtml(supportContact)} and we'll help.</p>
-    <p><strong>Tour:</strong> ${escapeHtml(booking.tourName)}<br />
-    <strong>Date:</strong> ${escapeHtml(formatDate(booking.date))}<br />
-    <strong>Time:</strong> ${escapeHtml(booking.time)}<br />
-    <strong>Party size:</strong> ${booking.guests}<br />
-    <strong>Refund amount:</strong> ${currency.format(booking.total)}</p>
-    ${bookerFooterHtml()}
-  </body>
-</html>`,
-  };
+  return refundNoticeEmail(booking, {
+    subject: 'cancellation needs support',
+    heading: 'Cancellation needs support',
+    message: `We couldn't process your refund, so your booking is still active. Please try again later, or ${supportContact} and we'll help.`,
+  });
 }
 
 function refundFailedEmail(booking: Communication) {
-  return {
-    subject: `${booking.tourName} refund needs support`,
-    text: `Hi ${booking.bookerName},
-
-PayPal let us know your refund didn't go through. Please ${supportContact} and we'll sort it out.
-
-Tour: ${booking.tourName}
-Date: ${formatDate(booking.date)}
-Time: ${booking.time}
-Party size: ${booking.guests}
-Refund amount: ${currency.format(booking.total)}${bookerFooterText()}`,
-    html: `<!doctype html>
-<html lang="en">
-  <head><meta charset="utf-8" /><title>${escapeHtml(booking.tourName)} refund needs support</title></head>
-  <body style="font-family:Arial,sans-serif;color:#171717;">
-    <h1>Refund needs support</h1>
-    <p>Hi ${escapeHtml(booking.bookerName)}, PayPal let us know your refund didn't go through. Please ${escapeHtml(supportContact)} and we'll sort it out.</p>
-    <p><strong>Tour:</strong> ${escapeHtml(booking.tourName)}<br />
-    <strong>Date:</strong> ${escapeHtml(formatDate(booking.date))}<br />
-    <strong>Time:</strong> ${escapeHtml(booking.time)}<br />
-    <strong>Party size:</strong> ${booking.guests}<br />
-    <strong>Refund amount:</strong> ${currency.format(booking.total)}</p>
-    ${bookerFooterHtml()}
-  </body>
-</html>`,
-  };
+  return refundNoticeEmail(booking, {
+    subject: 'refund needs support',
+    heading: 'Refund needs support',
+    message: `PayPal let us know your refund didn't go through. Please ${supportContact} and we'll sort it out.`,
+  });
 }
 
 type OperatorEvent =
