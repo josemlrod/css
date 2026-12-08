@@ -77,8 +77,16 @@ describe('checkout status loaders', () => {
 
     await expect(
       successLoader(loaderArgs('https://example.com/checkout/success/checkout-attempt-123?token=raw-token')),
-    ).resolves.toMatchObject({
-      checkoutAttempt: { paymentStatus: 'pending' },
+    ).resolves.toEqual({
+      // No Booker name, email, or token hash: loader data goes to the browser.
+      checkoutAttempt: {
+        date: '2026-01-02',
+        time: '11:30 AM',
+        guests: 2,
+        total: 158,
+        paymentStatus: 'pending',
+        expiresAt: checkoutAttempt.expiresAt,
+      },
       tour: { name: 'Southern Flavors Food Tour' },
     });
   });
@@ -121,9 +129,9 @@ describe('checkout status loaders', () => {
 
     await expect(
       cancelLoader(loaderArgs('https://example.com/checkout/cancel/checkout-attempt-123?token=raw-token')),
-    ).resolves.toMatchObject({
-      checkoutAttempt: { _id: 'checkout-attempt-123' },
-      tour: { _id: 'tour-123' },
+    ).resolves.toEqual({
+      checkoutAttempt: { date: '2026-01-02', time: '11:30 AM', guests: 2 },
+      tour: { name: 'Southern Flavors Food Tour', slug: 'southern-flavors-food' },
     });
   });
 });

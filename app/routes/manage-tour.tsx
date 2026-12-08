@@ -24,7 +24,7 @@ import { convexQuery } from '~/lib/convex.server';
 import { getTourStartAt } from '~/lib/dates';
 import { logEvent } from '~/lib/log';
 import { refundBooking } from '~/lib/refunds';
-import { cn } from '~/lib/utils';
+import { cn, formatUsd } from '~/lib/utils';
 
 import type { Tour } from '~/lib/types';
 import { api } from '../../convex/_generated/api';
@@ -74,11 +74,20 @@ export default function ManageTour({ loaderData }: Route.ComponentProps) {
   const [reason, setReason] = useState<string | null>(null);
 
   const selfCancellationAllowed = canSelfCancel(booking.date, booking.time);
+  const tourStarted = getTourStartAt(booking.date, booking.time) <= Date.now();
+  const refundAmount = formatUsd(originalTotal);
+  let canceledMessage = `We requested a full refund of ${refundAmount} to your original payment method. Details are on their way to ${booking.bookerEmail}.`;
+
+  if (booking.paymentStatus === 'refunded') {
+    canceledMessage = `We refunded ${refundAmount} to your original payment method.`;
+  } else if (booking.paymentStatus === 'refund_failed') {
+    canceledMessage = `Your booking is canceled, but the ${refundAmount} refund hasn't gone through. Email ${SUPPORT_EMAIL} or call ${SUPPORT_PHONE} and we'll sort it out.`;
+  }
 
   return (
     <main>
       <div className='mx-auto max-w-3xl px-4 py-8 md:px-6 md:py-12'>
-        <AnimatePresence mode='wait'>
+        <AnimatePresence mode='wait' initial={false}>
           {!fetcher?.data?.view && view === View.OVERVIEW && (
             <motion.div
               key={View.OVERVIEW}
@@ -119,8 +128,10 @@ export default function ManageTour({ loaderData }: Route.ComponentProps) {
                 </div>
               ) : (
                 <div className='mt-6 rounded-lg border border-border bg-muted p-4 text-sm text-muted-foreground'>
-                  Your tour starts within 24 hours, so it can&apos;t be canceled
-                  online. <SupportContact />
+                  {tourStarted
+                    ? "This tour has already started, so it can't be canceled online."
+                    : "Your tour starts within 24 hours, so it can't be canceled online."}{' '}
+                  <SupportContact />
                 </div>
               )}
 
@@ -182,7 +193,7 @@ export default function ManageTour({ loaderData }: Route.ComponentProps) {
               <div className='mt-6 flex items-start gap-3 rounded-lg border border-accent/30 bg-accent/5 p-4'>
                 <ShieldCheck className='mt-0.5 size-4 shrink-0 text-accent' />
                 <div className='text-sm'>
-                  <p className='font-medium'>Full refund of ${originalTotal}</p>
+                  <p className='font-medium'>Full refund of {formatUsd(originalTotal)}</p>
                   <p className='mt-0.5 text-muted-foreground'>
                     PayPal returns it to your original payment method.
                   </p>
@@ -255,7 +266,7 @@ export default function ManageTour({ loaderData }: Route.ComponentProps) {
               key={View.CANCELLED}
               icon={<X className='size-6 text-muted-foreground' />}
               title='Booking canceled'
-              message={`We requested a full refund of $${originalTotal} to your original payment method. Details are on their way to ${booking.bookerEmail}.`}
+              message={canceledMessage}
               muted
             >
               <div className='rounded-lg border border-border bg-muted p-4 text-left text-sm text-muted-foreground'>
@@ -306,7 +317,29 @@ export async function loader({ request, params: { bookingId } }: Route.LoaderArg
     canSelfCancel: canSelfCancel(res.booking.date, res.booking.time),
   });
 
-  return res as { booking: Booking; tour: Tour; total: number };
+  const { booking, tour, total } = res as { booking: Booking; tour: Tour; total: number };
+
+  // Loader data is sent to the browser in full, so it carries only what the page shows.
+  // The token hash and PayPal IDs stay on the server.
+  return {
+    booking: {
+      _id: booking._id,
+      bookerName: booking.bookerName,
+      bookerEmail: booking.bookerEmail,
+      date: booking.date,
+      time: booking.time,
+      guests: booking.guests,
+      cancelled: booking.cancelled,
+      paymentStatus: booking.paymentStatus,
+    },
+    tour: {
+      name: tour.name,
+      category: tour.category,
+      imageUrl: tour.imageUrl,
+      meetingPoint: tour.meetingPoint,
+    },
+    total,
+  };
 }
 
 export async function action({ request, params: { bookingId } }: Route.ActionArgs) {
@@ -378,7 +411,7 @@ function BookingCard({
   total,
   compact = false,
 }: {
-  tour: Tour;
+  tour: Pick<Tour, 'name' | 'category' | 'imageUrl' | 'meetingPoint'>;
   date: string;
   time: string;
   guests: number;
@@ -434,7 +467,7 @@ function BookingCard({
             <Detail
               icon={<span className='text-sm font-medium tabular-nums'>$</span>}
               label='Total paid'
-              value={`$${total}`}
+              value={formatUsd(total)}
             />
           </dl>
           {!compact && (

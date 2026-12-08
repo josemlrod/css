@@ -164,6 +164,8 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     );
   }
 
+  // Whole cents, so the stored total equals the amount PayPal charges.
+  const total = Math.round(guests * tour.price * 100) / 100;
   let checkoutAttemptId: CheckoutAttemptId | undefined;
 
   try {
@@ -176,7 +178,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
       guestNames,
       tourId: tour._id,
       unitPrice: tour.price,
-      total: guests * tour.price,
+      total,
       currency: 'usd',
     });
     const { accessToken } = checkoutAttempt;
@@ -190,7 +192,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
       date,
       time,
       guests,
-      total: guests * tour.price,
+      total,
       bookerEmail,
     });
 
@@ -205,7 +207,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
       ...selection,
       checkoutAttemptId,
       paypalOrderId: order.id,
-      total: guests * tour.price,
+      total,
     });
 
     return data({

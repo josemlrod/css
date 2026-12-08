@@ -9,9 +9,11 @@ function withoutAccessToken({ accessTokenHash: _, ...booking }: Doc<'bookings'>)
 }
 
 export const getBookingWithTourForAccess = serverQuery({
-  args: { bookingId: v.id('bookings'), accessTokenHash: v.string() },
+  // A string, not v.id: the ID comes from a URL, and a mistyped one is "not found", not an error.
+  args: { bookingId: v.string(), accessTokenHash: v.string() },
   handler: async (ctx, { bookingId, accessTokenHash }) => {
-    const booking = await ctx.db.get('bookings', bookingId);
+    const id = ctx.db.normalizeId('bookings', bookingId);
+    const booking = id ? await ctx.db.get('bookings', id) : null;
 
     if (!booking || booking.accessTokenHash !== accessTokenHash) return null;
 

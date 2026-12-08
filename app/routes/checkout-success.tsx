@@ -1,10 +1,12 @@
-import { data } from 'react-router';
+import { useEffect, useRef } from 'react';
+import { data, useRevalidator } from 'react-router';
 
 import { verifyAccessToken } from '~/lib/access-tokens';
 import { convexQuery } from '~/lib/convex.server';
 import { SUPPORT_EMAIL, SUPPORT_PHONE } from '~/lib/contact';
 import { logEvent } from '~/lib/log';
 import type { CheckoutAttempt, CheckoutAttemptId, Tour } from '~/lib/types';
+import { formatUsd } from '~/lib/utils';
 
 import { api } from '../../convex/_generated/api';
 import type { Route } from './+types/checkout-success';
@@ -30,8 +32,20 @@ export async function loader({ params, request }: Route.LoaderArgs) {
     paymentStatus: res.checkoutAttempt.paymentStatus,
   });
 
-  return res as { checkoutAttempt: CheckoutAttempt; tour: Tour };
+  const { checkoutAttempt, tour } = res as { checkoutAttempt: CheckoutAttempt; tour: Tour };
+  const { date, time, guests, total, paymentStatus, expiresAt } = checkoutAttempt;
+
+  // Loader data is sent to the browser in full, and this URL's token sits in browser
+  // history. Send what the page shows and keep the Booker's name and email on the server.
+  return {
+    checkoutAttempt: { date, time, guests, total, paymentStatus, expiresAt },
+    tour: { name: tour.name },
+  };
 }
+
+// How often and how long the page re-checks a payment PayPal hasn't confirmed yet.
+const PENDING_POLL_MS = 5000;
+const PENDING_POLL_LIMIT = 24;
 
 export default function CheckoutSuccess({ loaderData }: Route.ComponentProps) {
   const { checkoutAttempt, tour } = loaderData;
@@ -41,13 +55,29 @@ export default function CheckoutSuccess({ loaderData }: Route.ComponentProps) {
       ? 'expired'
       : checkoutAttempt.paymentStatus;
   const total = checkoutAttempt.total;
+  const { revalidate } = useRevalidator();
+  const polls = useRef(0);
+
+  useEffect(() => {
+    if (status !== 'pending') return;
+
+    const timer = setInterval(() => {
+      polls.current += 1;
+      if (polls.current >= PENDING_POLL_LIMIT) clearInterval(timer);
+      void revalidate();
+    }, PENDING_POLL_MS);
+
+    return () => clearInterval(timer);
+  }, [status, revalidate]);
+
   let title = 'Payment processing';
   let message =
-    'Your payment is still processing with PayPal. Your tour is booked once PayPal confirms the payment, and your spot is not reserved until then.';
+    "Your payment is still processing with PayPal. Your tour is booked once PayPal confirms the payment, and your spot is not reserved until then. This page updates on its own, and we'll email your confirmation. Please don't pay again.";
 
   if (status === 'paid') {
     title = 'Payment received';
-    message = 'PayPal confirmed your payment and your tour is booked.';
+    message =
+      'PayPal confirmed your payment and your tour is booked. We emailed your confirmation with a link to manage or cancel your booking.';
   } else if (status === 'expired') {
     title = 'Checkout expired';
     message =
@@ -98,7 +128,7 @@ export default function CheckoutSuccess({ loaderData }: Route.ComponentProps) {
           </div>
           <div className='grid gap-1 sm:grid-cols-[auto_1fr] sm:gap-4'>
             <dt className='text-muted-foreground'>Booking total</dt>
-            <dd className='min-w-0 break-words font-medium sm:text-right'>${total}</dd>
+            <dd className='min-w-0 break-words font-medium sm:text-right'>{formatUsd(total)}</dd>
           </div>
         </dl>
       </section>

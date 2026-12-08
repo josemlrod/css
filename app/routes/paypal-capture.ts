@@ -82,18 +82,31 @@ export async function action({ params, request }: Route.ActionArgs) {
     );
   }
 
-  try {
-    const capture = await capturePayPalOrder(orderId);
+  let capture: Awaited<ReturnType<typeof capturePayPalOrder>>;
 
-    logEvent('checkout.captured', {
+  try {
+    capture = await capturePayPalOrder(orderId);
+  } catch (error) {
+    logError('checkout.capture_failed', error, {
       checkoutAttemptId,
       paypalOrderId: orderId,
-      paypalCaptureId: capture.id,
-      captureStatus: capture.status,
-      amount: capture.amount.value,
-      currency: capture.amount.currency_code,
     });
+    return data(
+      { ok: false, error: 'Unable to complete payment' },
+      { status: 500 },
+    );
+  }
 
+  logEvent('checkout.captured', {
+    checkoutAttemptId,
+    paypalOrderId: orderId,
+    paypalCaptureId: capture.id,
+    captureStatus: capture.status,
+    amount: capture.amount.value,
+    currency: capture.amount.currency_code,
+  });
+
+  try {
     const status = await completeCapture({
       status: capture.status,
       paypalOrderId: orderId,
@@ -104,13 +117,25 @@ export async function action({ params, request }: Route.ActionArgs) {
 
     return data({ ok: status !== 'failed', status, checkoutAttemptId });
   } catch (error) {
-    logError('checkout.capture_failed', error, {
+    if (capture.status !== 'COMPLETED') {
+      logError('checkout.capture_failed', error, {
+        checkoutAttemptId,
+        paypalOrderId: orderId,
+        captureStatus: capture.status,
+      });
+      return data(
+        { ok: false, error: 'Unable to complete payment' },
+        { status: 500 },
+      );
+    }
+
+    // PayPal has the money, so an error here must not invite a second payment. The
+    // Booker goes to the status page and the PAYMENT.CAPTURE.COMPLETED webhook finishes.
+    logError('checkout.completion_failed', error, {
       checkoutAttemptId,
       paypalOrderId: orderId,
+      paypalCaptureId: capture.id,
     });
-    return data(
-      { ok: false, error: 'Unable to complete payment' },
-      { status: 500 },
-    );
+    return data({ ok: true, status: 'pending', checkoutAttemptId });
   }
 }

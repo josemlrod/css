@@ -3,8 +3,11 @@ import { Email } from '@convex-dev/auth/providers/Email';
 import { Password } from '@convex-dev/auth/providers/Password';
 import { convexAuth } from '@convex-dev/auth/server';
 
+import { internal } from './_generated/api';
+import type { DataModel } from './_generated/dataModel';
 import { sendAuthEmail } from './lib/authEmail';
 import { isOperatorEmail } from './lib/operators';
+import { blockSignUpForExistingAccounts } from './lib/passwordSignUp';
 
 const MagicLink = Resend({
   id: 'magic-link',
@@ -34,21 +37,24 @@ const PasswordCode = Email({
   },
 });
 
-export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
-  providers: [
-    Password({
-      profile(params) {
-        const name = String(params.name ?? '').trim();
+const OperatorPassword = blockSignUpForExistingAccounts<DataModel>(
+  Password<DataModel>({
+    profile(params) {
+      const name = String(params.name ?? '').trim();
 
-        return {
-          email: String(params.email ?? '').trim().toLowerCase(),
-          ...(name ? { name } : {}),
-        };
-      },
-      verify: PasswordCode,
-    }),
-    MagicLink,
-  ],
+      return {
+        email: String(params.email ?? '').trim().toLowerCase(),
+        ...(name ? { name } : {}),
+      };
+    },
+    verify: PasswordCode,
+  }),
+  (ctx, email): Promise<boolean> =>
+    ctx.runQuery(internal.operators.hasPasswordAccountInternal, { email }),
+);
+
+export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
+  providers: [OperatorPassword, MagicLink],
   callbacks: {
     // Runs inside the sign-up mutation, so throwing rolls back the new user and account.
     async afterUserCreatedOrUpdated(ctx, { userId }) {

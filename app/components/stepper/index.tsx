@@ -8,6 +8,7 @@ import { BookerDetails } from './booker-details';
 import { BookingConfirmation } from './booking-confirmation';
 import { PayPalButtons } from './paypal-buttons';
 import { Button } from '../ui/button';
+import { formatUsd } from '~/lib/utils';
 
 const steps = ['Date', 'Party', 'Details', 'Confirm'] as const;
 
@@ -44,7 +45,8 @@ export function Stepper() {
           </div>
         </div>
 
-        <AnimatePresence mode='wait'>
+        {/* initial={false}: the server-rendered step is visible before JavaScript loads. */}
+        <AnimatePresence mode='wait' initial={false}>
           <motion.div
             key={step}
             initial={{ opacity: 0, y: 8 }}
@@ -72,7 +74,7 @@ export function Stepper() {
               animate={{ opacity: 1, y: 0 }}
               className='text-lg font-medium tabular-nums'
             >
-              ${total}
+              {formatUsd(total)}
             </motion.p>
           </div>
           <div className='flex min-w-0 w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center'>

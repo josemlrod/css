@@ -24,7 +24,7 @@ A tour booking app for Savannah, GA walking tours. Bookers select a tour, pay vi
 - **Booking management** — private no-login access via hashed tokens, self-cancel up to 24h before tour
 - **Refund processing**: PayPal refund on cancellation, with email notification on success or failure
 - **Booking Communication** — transactional emails via Resend (booking confirmed, refund issued, cancellation failed)
-- **Convex persistence** — `tours`, `checkoutAttempts` (30-min TTL), `bookings` tables with full CRUD + queries
+- **Convex persistence** — `tours`, `checkoutAttempts` (marked `expired` after 30 minutes, not deleted), `bookings` tables with full CRUD + queries
 - **Operator sign-in** — `/admin` requires a Convex Auth session (password or magic link); only allowlisted emails can sign up
 - **Design parity** — fonts, color palette, and header/footer matching the marketing site
 
@@ -75,7 +75,7 @@ docker build -t css-tours .
 
 CI/CD via GitHub Actions:
 
-- Every pull request runs `bun run typecheck` and `bun run test` (`.github/workflows/ci.yml`).
+- Every pull request runs `bun run typecheck`, `bun run test`, and `bun run build` (`.github/workflows/ci.yml`).
 - Every push to `main` runs the same checks, then deploys Convex functions (`npx convex deploy`) and then the app to Fly.io (`.github/workflows/fly-deploy.yml`). A failing check blocks both deploys.
 - The deploy needs a production Convex deploy key in the `CONVEX_DEPLOY_KEY` repository secret.
 
@@ -98,7 +98,7 @@ The server writes one JSON line per step of the Booker's journey (`app/lib/log.t
 |---|---|
 | Form submitted | `checkout.rejected` (with `reason`), `checkout.start_failed`, or `checkout.started` (PayPal opens) |
 | PayPal closed | `checkout.paypal_canceled` |
-| PayPal approved | `checkout.capture_requested`, then `checkout.captured` or `checkout.capture_rejected`/`checkout.capture_failed` |
+| PayPal approved | `checkout.capture_requested`, then `checkout.captured` or `checkout.capture_rejected`/`checkout.capture_failed`. `checkout.completion_failed` means PayPal took the payment but the Booking wasn't saved, and the webhook retries it |
 | Booking | `booking.created`, or `checkout.finalized` for any other outcome (duplicate, capacity race), then `checkout.success_viewed` |
 | Webhooks | `paypal.webhook_received`, `refund.reconciled`, `paypal.webhook_failed` |
 | Manage page | `manage.viewed` or `manage.rejected` |
@@ -107,7 +107,7 @@ The server writes one JSON line per step of the Booker's journey (`app/lib/log.t
 | Operator | `operator.marked_refunded` |
 | Email | `email.sent` or `email.failed` |
 
-Logs never include access tokens, emails, or names.
+These JSON lines never include access tokens, emails, or names. The request log that `react-router-serve` prints does include full URLs, so the `?token=` of manage and checkout links appears in Fly logs. Treat Fly log access as sensitive.
 
 ## Domain Language
 

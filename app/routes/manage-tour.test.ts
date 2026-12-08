@@ -71,6 +71,18 @@ describe('manage tour cancellation', () => {
     expect(getBookingWithTourForAccessMock).not.toHaveBeenCalled();
   });
 
+  it('sends the browser the Booking without its token hash or PayPal IDs', async () => {
+    getBookingWithTourForAccessMock.mockResolvedValueOnce({ booking, tour, total } as never);
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+
+    const loaded = await loader(
+      args(new Request('https://example.com/manage/booking_123?token=raw_token')),
+    );
+
+    expect(loaded).toMatchObject({ booking: { _id: 'booking_123' }, total });
+    expect(JSON.stringify(loaded)).not.toMatch(/hashed_token|CAPTURE123/);
+  });
+
   it('blocks cancellation inside 24-hour cutoff without refunding', async () => {
     getBookingWithTourForAccessMock.mockResolvedValueOnce({
       booking: { ...booking, date: '2000-01-01' },

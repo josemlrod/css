@@ -198,6 +198,8 @@ export function PayPalButtons() {
           setCapturing(true);
           setError(null);
 
+          let result: CaptureResponse;
+
           try {
             const response = await fetch(
               `/paypal/capture/${encodeURIComponent(attempt.id)}?token=${encodeURIComponent(attempt.accessToken)}`,
@@ -207,27 +209,32 @@ export function PayPalButtons() {
                 body: JSON.stringify({ orderId }),
               },
             );
-            const result = (await response.json()) as CaptureResponse;
-
-            if (!result.ok) {
-              throw new Error(
-                result.error ??
-                  'PayPal could not complete payment. Please try again.',
+            result = (await response.json()) as CaptureResponse;
+          } catch {
+            // No readable answer (lost connection, proxy error page), so the payment may
+            // have gone through. Don't invite a second one.
+            if (active) {
+              setError(
+                "We couldn't confirm your payment. Check your email for a booking confirmation before trying again.",
               );
+              setCapturing(false);
             }
+            return;
+          }
 
+          if (result.ok) {
+            // The button stays disabled while the status page loads.
             navigate(
               `/checkout/success/${encodeURIComponent(attempt.id)}?token=${encodeURIComponent(attempt.accessToken)}`,
             );
-          } catch (captureError) {
-            if (!active) return;
+            return;
+          }
+
+          if (active) {
             setError(
-              captureError instanceof Error
-                ? captureError.message
-                : 'PayPal could not complete payment. Please try again.',
+              result.error ?? 'PayPal could not complete payment. Please try again.',
             );
-          } finally {
-            if (active) setCapturing(false);
+            setCapturing(false);
           }
         };
         const onCancel = () => {

@@ -1,4 +1,14 @@
-import { Link } from 'react-router';
+import { Link, redirect } from 'react-router';
+
+import { TOURS_URL } from '~/lib/contact';
+
+// The app has no home page of its own. Bookers who land here, for example from a manage
+// link with a missing token, go to the tours page. Development keeps the demo link.
+export function loader() {
+  if (!import.meta.env.DEV) throw redirect(TOURS_URL);
+
+  return null;
+}
 
 export default function Home() {
   return (

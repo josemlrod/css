@@ -13,7 +13,7 @@ import {
 import { convexMutation, convexQuery } from '~/lib/convex.server';
 import { logEvent } from '~/lib/log';
 import { refundBooking } from '~/lib/refunds';
-import { cn } from '~/lib/utils';
+import { cn, formatUsd } from '~/lib/utils';
 
 import { api } from '../../../convex/_generated/api';
 import type { Route } from './+types/booking';
@@ -157,7 +157,7 @@ export default function AdminBooking({ loaderData }: Route.ComponentProps) {
               ['Time', booking.time],
               ['Guests', String(booking.guests)],
               ['Other guests', booking.guestNames?.join(', ') || 'None'],
-              ['Total paid', `$${total}`],
+              ['Total paid', formatUsd(total)],
             ].map(([label, value]) => (
               <div key={label}>
                 <dt className='text-xs text-muted-foreground'>{label}</dt>
@@ -172,20 +172,20 @@ export default function AdminBooking({ loaderData }: Route.ComponentProps) {
 
           {status === 'refund_pending' && (
             <p className='rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground'>
-              Canceled. Waiting for PayPal to confirm the ${total} refund.
+              Canceled. Waiting for PayPal to confirm the {formatUsd(total)} refund.
             </p>
           )}
 
           {status === 'refunded' && (
             <p className='rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground'>
-              Canceled and refunded ${total}.
+              Canceled and refunded {formatUsd(total)}.
             </p>
           )}
 
           {status === 'refund_failed' && (
             <div className='grid gap-2'>
               <p className='rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive'>
-                The Booking is canceled, but PayPal rejected the ${total} refund. {firstName} got
+                The Booking is canceled, but PayPal rejected the {formatUsd(total)} refund. {firstName} got
                 an email saying we&apos;re on it.
               </p>
               <fetcher.Form method='post' className='flex gap-2'>
