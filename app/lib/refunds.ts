@@ -11,8 +11,6 @@ type Refund =
   | { paymentStatus: 'refund_pending' | 'refunded'; paypalRefundId: string }
   | { paymentStatus: 'refund_failed'; paypalRefundId?: string };
 
-// The one place a PayPal refund response becomes a Payment Status. A refund PayPal
-// wouldn't take, by error or by status, has failed.
 async function requestRefund(
   captureId: string,
   requestId: string | undefined,
@@ -42,8 +40,6 @@ async function requestRefund(
   };
 }
 
-// PayPal already took the refund, so a failed save can't undo it. The Booker still hears
-// about the refund and the operator is told to fix the record.
 async function saveRefund(save: () => Promise<unknown>, details: Details) {
   try {
     await save();
@@ -60,8 +56,6 @@ export type BookingRefundOutcome =
   | 'refund_failed'
   | 'record_failed';
 
-// Cancels a paid Booking with a full refund, or retries a refund PayPal rejected. The
-// Booking only changes after PayPal accepts the refund.
 export async function refundBooking({
   booking,
   tour,
@@ -85,13 +79,11 @@ export async function refundBooking({
   const records = { booking, tour, total };
   const refund = await requestRefund(
     paypalCaptureId,
-    // A new request ID per failed refund, so PayPal makes a fresh attempt instead of replaying the failure.
     attempt === 'retry' ? `refund-${paypalCaptureId}-${booking.paypalRefundId}` : undefined,
     details,
   );
 
   if (refund.paymentStatus === 'refund_failed') {
-    // An operator sees the failure in the console; a Booker needs to hear it.
     if (by === 'booker') {
       await sendBookingCommunication('cancellation_refund_failed', records);
     }
@@ -118,7 +110,6 @@ export async function refundBooking({
   return saved ? 'refund_requested' : 'record_failed';
 }
 
-// Refunds a payment that arrived after its time slot filled, so no Booking was made.
 export async function refundCheckoutAttempt({
   checkoutAttempt,
   tour,

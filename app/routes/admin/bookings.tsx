@@ -174,7 +174,6 @@ export default function AdminBookings({ loaderData }: Route.ComponentProps) {
             onChange={(e) => {
               const form = e.currentTarget;
               window.clearTimeout(searchTimeout.current);
-              // Typing waits for a pause; the tour select submits right away.
               const delay = (e.target as HTMLElement).getAttribute('name') === 'q' ? 300 : 0;
               searchTimeout.current = window.setTimeout(
                 () => submit(form, { replace: true }),

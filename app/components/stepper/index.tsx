@@ -22,7 +22,6 @@ export function Stepper() {
   return (
     <div>
       <div className='rounded-xl border border-border bg-white'>
-        {/* Step rail */}
         <div className='border-b border-border px-5 py-4'>
           <div className='flex items-center gap-2'>
             {steps.map((s, i) => {
@@ -60,7 +59,6 @@ export function Stepper() {
           </motion.div>
         </AnimatePresence>
 
-        {/* Footer */}
         <div className='flex flex-col gap-3 border-t border-border bg-muted px-5 py-4 sm:flex-row sm:items-center sm:justify-between'>
           <div>
             <p className='text-sm uppercase tracking-wider text-muted-foreground'>

@@ -71,7 +71,6 @@ export async function action({ request }: Route.ActionArgs) {
   if (!email) return { mode: undefined, error: 'Enter a valid email.' };
 
   if (intent === 'send-link') {
-    // Same answer whether or not the email is on the operator list.
     const linkTarget = `/admin/login?${new URLSearchParams({ redirectTo })}`;
 
     await signIn('magic-link', { email, redirectTo: linkTarget }).catch((error) =>

@@ -89,7 +89,6 @@ export function BookerDetails() {
           <FieldDescription>
             Optional. Add the names of the people joining you.
           </FieldDescription>
-          {/* 18rem: three 4.75rem fields + three 1rem gaps + a 0.75rem label peek. */}
           <div
             ref={guestFieldsRef}
             onScroll={(event) => {

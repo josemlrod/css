@@ -1,6 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
 
-// The private token in Checkout Attempt and Booking links. Only its hash is stored.
 export function generateAccessToken() {
   return randomBytes(32).toString('base64url');
 }

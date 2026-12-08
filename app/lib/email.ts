@@ -14,8 +14,6 @@ type BookerDetails = Pick<
   'bookerName' | 'bookerEmail' | 'date' | 'time' | 'guests' | 'guestNames'
 >;
 
-// A Booking doesn't store what the Booker paid, so it travels with the total Convex reads
-// for it (getBookingTotal). A Checkout Attempt carries its own.
 type BookingRecords = {
   booking: BookerDetails & Pick<Booking, '_id'>;
   tour: Pick<Tour, 'name'>;
@@ -25,7 +23,6 @@ type CheckoutAttemptRecords = {
   checkoutAttempt: BookerDetails & Pick<CheckoutAttempt, '_id' | 'total'>;
   tour: Pick<Tour, 'name'>;
 };
-// A new Booking is announced from the Checkout Attempt it was made from.
 type NewBookingRecords = {
   checkoutAttempt: BookerDetails & Pick<CheckoutAttempt, 'total'>;
   tour: Pick<Tour, 'name' | 'meetingPoint'>;
@@ -45,7 +42,6 @@ type RecordsByKind = {
 
 type CommunicationKind = keyof RecordsByKind;
 
-// What every email shows about the Booker, the tour, and what they paid.
 type Communication = {
   to: string;
   bookerName: string;
@@ -61,10 +57,8 @@ type NewBookingCommunication = Communication & { meetingPoint: string; cancelUrl
 
 const supportContact = `email ${SUPPORT_EMAIL} or call ${SUPPORT_PHONE}`;
 
-// Logged with every send failure so it can be traced to a Booking or Checkout Attempt.
 type EmailRecord = { bookingId: string } | { checkoutAttemptId: string };
 
-// The one place a Booking or Checkout Attempt becomes the fields its emails show.
 function fromRecords(records: CommunicationRecords | NewBookingRecords): {
   communication: Communication;
   record: EmailRecord;
@@ -468,7 +462,6 @@ const operatorEvents: Record<
   },
 };
 
-// Signed-in Operators land on the Booking; everyone else signs in first and comes back.
 function operatorBookingUrl(bookingId: string) {
   const path = `/admin/bookings/${bookingId}`;
   const origin = process.env.APP_ORIGIN;
@@ -476,7 +469,6 @@ function operatorBookingUrl(bookingId: string) {
   return origin ? new URL(path, origin).toString() : path;
 }
 
-// Never includes the manage link: it carries the Booker's access token.
 function createOperatorNotificationEmail(
   event: OperatorEvent,
   booking: Communication,
@@ -604,8 +596,6 @@ async function notifyOperator(
   );
 }
 
-// Tells the operator about a Booking event. Never throws, so it can't change a payment
-// or cancellation response.
 export async function sendOperatorNotification(
   event: OperatorEvent,
   records: CommunicationRecords,
@@ -626,8 +616,6 @@ const bookerEmails: {
   refund_failed: refundFailedEmail,
 };
 
-// The operator hears about these alongside the Booker. A new Booking's alert depends on
-// whether the Booker's email went out.
 const operatorAlerts: Partial<Record<CommunicationKind, OperatorEvent>> = {
   capacity_refund: 'capacity_refund',
   cancellation_refund_failed: 'cancellation_refund_failed',
@@ -646,7 +634,6 @@ export function createBookingCommunicationEmail<K extends CommunicationKind>(
   return bookerEmails[kind](fromRecords(records).communication, records);
 }
 
-// Emails the Booker about a Booking or Checkout Attempt. Never throws.
 export async function sendBookingCommunication<K extends CommunicationKind>(
   kind: K,
   records: RecordsByKind[K],

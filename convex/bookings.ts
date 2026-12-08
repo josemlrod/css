@@ -39,7 +39,6 @@ export const listBookingsForOperator = serverQuery({
   },
 });
 
-// Bookings made or canceled after `since`, newest first, for the console's Recent activity.
 export const listBookingActivity = serverQuery({
   args: { since: v.number() },
   handler: async (ctx, { since }) => {
@@ -103,8 +102,6 @@ export const countRefundFailedBookings = serverQuery({
   },
 });
 
-// Saves a refund PayPal accepted. A first refund cancels the Booking; a retry keeps it canceled.
-// The same refund ID again is PayPal replaying a refund that's already saved.
 export const recordBookingRefund = serverMutation({
   args: {
     id: v.id('bookings'),
@@ -133,7 +130,6 @@ export const recordBookingRefund = serverMutation({
   },
 });
 
-// The operator refunded the Booker outside the app, for example in the PayPal dashboard.
 export const markBookingRefunded = serverMutation({
   args: { id: v.id('bookings') },
   handler: async (ctx, { id }) => {

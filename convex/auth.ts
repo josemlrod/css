@@ -18,7 +18,6 @@ const MagicLink = Resend({
   },
 });
 
-// Proves a new password account owns its email before it gets a session.
 const PasswordCode = Email({
   id: 'password-code',
   maxAge: 15 * 60,
@@ -50,7 +49,6 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
     MagicLink,
   ],
   callbacks: {
-    // Runs inside the sign-up mutation, so throwing rolls back the new user and account.
     async afterUserCreatedOrUpdated(ctx, { userId }) {
       const user = await ctx.db.get(userId);
 

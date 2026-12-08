@@ -37,7 +37,6 @@ const tour = {
   price: 79,
 };
 
-// What the Booker paid before the tour price changed, not 2 × $79.
 const total = 150;
 
 const getBookingWithTourForAccessMock = vi.mocked(convexQuery);
@@ -140,7 +139,6 @@ describe('manage tour cancellation', () => {
 describe.each(['UTC', 'America/New_York'])(
   'self-cancel cutoff with TZ=%s',
   (tz) => {
-    // 9:00 AM Eastern the day after DST ends is 14:00Z, so the cutoff is 2026-11-01T14:00Z.
     const dstBooking = { ...booking, date: '2026-11-02', time: '9:00 AM' };
     const originalTz = process.env.TZ;
 

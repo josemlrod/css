@@ -64,9 +64,7 @@ async function parsePayPalResponse<T>(response: Response) {
 
     try {
       body = JSON.parse(message);
-    } catch {
-      // Keep non-JSON PayPal responses available in the error message.
-    }
+    } catch {}
 
     throw new PayPalApiError(response.status, body, message);
   }

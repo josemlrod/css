@@ -15,12 +15,9 @@ export type BookingActivity = FunctionReturnType<
   typeof api.bookings.listBookingActivity
 >[number];
 
-// Recent activity covers this long. Older Bookings and cancellations are never "new".
 export const ACTIVITY_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 const ACTIVITY_LIMIT = 6;
 
-// The latest Bookings and cancellations, marking those after `seenAt` (when this
-// browser last marked them seen) as new.
 export function summarizeActivity(events: BookingActivity[], seenAt: number, now: number) {
   return {
     newCount: events.filter((event) => event.at > seenAt).length,
@@ -90,7 +87,6 @@ export function filterOperatorBookings(
           .includes(query)
       )
         return false;
-      // A date filter shows every Booking on that day, whatever the view.
       if (filters.date) return booking.date === filters.date;
       if (filters.view === 'upcoming') return !booking.cancelled && booking.date >= today;
       if (filters.view === 'attention') return booking.paymentStatus === 'refund_failed';
@@ -132,8 +128,6 @@ export const TourSettingsValidation = z.object({
   meetingPoint: z.string().trim().min(1).max(200),
 });
 
-// The seed leaves start times, capacity, and meeting point empty on new tours. A tour opens to
-// Bookers once an Operator saves settings that pass the same rules as the /admin/tours editor.
 export function isTourReady(
   tour: Pick<Tour, 'price' | 'maxGuests' | 'startTimes' | 'meetingPoint'>,
 ) {
@@ -146,7 +140,6 @@ export const BlockedDateValidation = z.object({
   blocked: z.boolean(),
 });
 
-// "14:30" from <input type="time"> → "2:30 PM", the format tours store.
 export function toTourStartTime(value: string) {
   const [hours, minutes] = value.split(':').map(Number);
   return `${hours % 12 || 12}:${String(minutes).padStart(2, '0')} ${hours < 12 ? 'AM' : 'PM'}`;
@@ -169,7 +162,6 @@ export function groupUpcomingClosedDates(
     .map(([date, tourIds]) => ({ date, tourIds }));
 }
 
-// Active Booking counts per date and tour, so closing a date can warn about Bookers already booked.
 export function countActiveBookingsByDate(bookings: OperatorBooking[], today: string) {
   const counts: Record<string, Record<string, { bookings: number; guests: number }>> = {};
 

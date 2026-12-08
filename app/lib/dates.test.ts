@@ -17,7 +17,7 @@ describe('getTourStartAt', () => {
 });
 
 describe('isTourStartBookable', () => {
-  const now = Date.parse('2026-09-25T19:00:00Z'); // 3:00 PM Eastern
+  const now = Date.parse('2026-09-25T19:00:00Z');
 
   it.each([
     ['9:00 AM', false],
