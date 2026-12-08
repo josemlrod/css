@@ -117,6 +117,14 @@ describe('Booking Communication email content', () => {
     );
     expect(email.html).toContain('alt="Cinematic Sites of Savannah"');
     expect(email.html).not.toContain('Booking Communication');
+    expect(email.text).toContain(
+      'Weather-Related Changes\nIf inclement weather or unsafe conditions require us to cancel a tour',
+    );
+    expect(email.text).toContain(
+      '- No-shows: Reservations are non-refundable and cannot be rescheduled.',
+    );
+    expect(email.html).toContain('Rescheduling Policy</h2>');
+    expect(email.text).not.toContain('Cancellation Policy');
   });
 
   it.each([
@@ -131,18 +139,19 @@ describe('Booking Communication email content', () => {
       paidBooking,
       'Savannah Food Tour cancellation received',
       'Your booking is canceled',
+      'Cancellation Policy\n\nWe understand that plans can change.',
     ],
     [
       'cancellation_refund_failed',
       paidBooking,
       'Savannah Food Tour cancellation needs support',
-      'booking is still active. Please try again later, or email info@cinematicsitesofsavannah.com or call 912-644-0361',
+      'booking is still active. Please try again later, or email cinematicsitesofsavannah@gmail.com or call 912-644-0361',
     ],
     [
       'refund_failed',
       paidBooking,
       'Savannah Food Tour refund needs support',
-      "PayPal let us know your refund didn't go through. Please email info@cinematicsitesofsavannah.com or call 912-644-0361",
+      "PayPal let us know your refund didn't go through. Please email cinematicsitesofsavannah@gmail.com or call 912-644-0361",
     ],
     [
       'refund_failed',
@@ -150,7 +159,7 @@ describe('Booking Communication email content', () => {
       'Savannah Food Tour refund needs support',
       "PayPal let us know your refund didn't go through",
     ],
-  ] as const)('explains %s to the Booker with the amount they paid', (kind, records, subject, message) => {
+  ] as const)('explains %s to the Booker with the amount they paid', (kind, records, subject, message, policy?: string) => {
     const email = createBookingCommunicationEmail(kind, records as never);
 
     expect(email.subject).toBe(subject);
@@ -158,6 +167,20 @@ describe('Booking Communication email content', () => {
     expect(email.text).toContain(message);
     expect(email.text).toContain('Refund amount: $158.00');
     expect(email.text).not.toContain('Payment Status');
+    expect(email.text).toContain(
+      'Email: cinematicsitesofsavannah@gmail.com\nPhone: 912-644-0361',
+    );
+    expect(email.html).toContain('href="tel:+19126440361"');
+    expect(email.text.includes('Cancellation Policy')).toBe(Boolean(policy));
+    if (policy) {
+      expect(email.text).toContain(policy);
+      expect(email.text).toContain(
+        '- Within 24 hours of the scheduled tour: No refunds will be issued.',
+      );
+      expect(email.html).toContain(
+        '<strong style="color:#171717;">No-shows:</strong> Guests who do not arrive',
+      );
+    }
   });
 });
 

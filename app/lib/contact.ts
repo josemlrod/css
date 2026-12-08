@@ -1,5 +1,5 @@
-// Business contact details shown to Bookers. Swap in the answers from #58 once they land.
-export const SUPPORT_EMAIL = 'info@cinematicsitesofsavannah.com';
+// Business contact details shown to Bookers on the site and in every Booker email.
+export const SUPPORT_EMAIL = 'cinematicsitesofsavannah@gmail.com';
 export const SUPPORT_PHONE = '912-644-0361';
 export const SUPPORT_PHONE_HREF = 'tel:+19126440361';
 export const TOURS_URL =

@@ -1,6 +1,11 @@
 import { Resend } from 'resend';
 
-import { SUPPORT_EMAIL, SUPPORT_PHONE } from '~/lib/contact';
+import {
+  CANCELLATION_POLICY,
+  RESCHEDULING_POLICY,
+  type Policy,
+} from '~/lib/booking-policies';
+import { SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_HREF } from '~/lib/contact';
 import { logError, logEvent } from '~/lib/log';
 import type { Booking, CheckoutAttempt, Tour } from '~/lib/types';
 
@@ -124,6 +129,62 @@ function escapeHtml(value: string) {
     .replaceAll("'", '&#39;');
 }
 
+function policyText({ title, blocks }: Policy) {
+  const sections = blocks.map(({ heading, paragraphs = [], items = [] }) => {
+    const body = [...paragraphs, items.map(([label, text]) => `- ${label} ${text}`).join('\n')]
+      .filter(Boolean)
+      .join('\n\n');
+
+    return heading ? `${heading}\n${body}` : body;
+  });
+
+  return [title, ...sections].join('\n\n');
+}
+
+function policyHtml({ title, blocks }: Policy) {
+  const text = 'font-size:14px;line-height:1.6;color:#404040;';
+  const sections = blocks.map(
+    ({ heading, paragraphs = [], items = [] }) =>
+      `${heading ? `<h3 style="margin:16px 0 0;font-size:15px;line-height:1.4;color:#171717;">${escapeHtml(heading)}</h3>` : ''}${paragraphs
+        .map((paragraph) => `<p style="margin:8px 0 0;${text}">${escapeHtml(paragraph)}</p>`)
+        .join('')}${
+        items.length
+          ? `<ul style="margin:8px 0 0;padding-left:20px;">${items
+              .map(
+                ([label, value]) =>
+                  `<li style="margin:4px 0 0;${text}"><strong style="color:#171717;">${escapeHtml(label)}</strong> ${escapeHtml(value)}</li>`,
+              )
+              .join('')}</ul>`
+          : ''
+      }`,
+  );
+
+  return `<div style="margin-top:28px;padding-top:20px;border-top:1px solid #e5e5e5;">
+      <h2 style="margin:0;font-size:18px;line-height:1.3;color:#123449;">${escapeHtml(title)}</h2>
+      ${sections.join('\n      ')}
+    </div>`;
+}
+
+const contactHeading = 'Questions? Contact Cinematic Sites of Savannah';
+
+// Every Booker email ends with the policy it carries, if any, then how to reach the business.
+function bookerFooterText(policy?: Policy) {
+  return `${policy ? `\n\n${policyText(policy)}` : ''}
+
+${contactHeading}
+Email: ${SUPPORT_EMAIL}
+Phone: ${SUPPORT_PHONE}`;
+}
+
+function bookerFooterHtml(policy?: Policy) {
+  return `${policy ? policyHtml(policy) : ''}
+    <div style="margin-top:28px;padding-top:20px;border-top:1px solid #e5e5e5;font-size:14px;line-height:1.6;color:#404040;">
+      <p style="margin:0;font-weight:600;color:#171717;">${contactHeading}</p>
+      <p style="margin:4px 0 0;">Email: <a href="mailto:${SUPPORT_EMAIL}" style="color:#123449;">${SUPPORT_EMAIL}</a><br />
+      Phone: <a href="${SUPPORT_PHONE_HREF}" style="color:#123449;">${SUPPORT_PHONE}</a></p>
+    </div>`;
+}
+
 function newBookingText(booking: NewBookingCommunication) {
   return `Hi there! Thank you so much for booking with Cinematic Sites of Savannah. We're excited to have you join us!
 
@@ -141,7 +202,7 @@ We look forward to exploring the city with you and giving you a fun, memorable e
 See you soon,
 Cinematic Sites of Savannah Team
 
-Manage or cancel booking: ${booking.cancelUrl}`;
+Manage or cancel booking: ${booking.cancelUrl}${bookerFooterText(RESCHEDULING_POLICY)}`;
 }
 
 function newBookingHtml(booking: NewBookingCommunication) {
@@ -236,6 +297,7 @@ function newBookingHtml(booking: NewBookingCommunication) {
                     Need to cancel? <a href="${cancelUrl}" style="color:#123449;font-weight:600;">Manage cancellation</a>
                   </p>
                 </div>
+                ${bookerFooterHtml(RESCHEDULING_POLICY)}
               </td>
             </tr>
 
@@ -271,7 +333,7 @@ Refund amount: ${currency.format(booking.total)}`;
 
 Your selected tour filled before payment completed. We requested a full refund to your original payment method.
 
-${details}`,
+${details}${bookerFooterText()}`,
     html: `<!doctype html>
 <html lang="en">
   <head><meta charset="utf-8" /><title>${escapeHtml(booking.tourName)} refund requested</title></head>
@@ -283,6 +345,7 @@ ${details}`,
     <strong>Time:</strong> ${escapeHtml(booking.time)}<br />
     <strong>Party size:</strong> ${booking.guests}<br />
     <strong>Refund amount:</strong> ${currency.format(booking.total)}</p>
+    ${bookerFooterHtml()}
   </body>
 </html>`,
   };
@@ -299,7 +362,7 @@ Tour: ${booking.tourName}
 Date: ${formatDate(booking.date)}
 Time: ${booking.time}
 Party size: ${booking.guests}
-Refund amount: ${currency.format(booking.total)}`,
+Refund amount: ${currency.format(booking.total)}${bookerFooterText(CANCELLATION_POLICY)}`,
     html: `<!doctype html>
 <html lang="en">
   <head><meta charset="utf-8" /><title>${escapeHtml(booking.tourName)} cancellation received</title></head>
@@ -311,6 +374,7 @@ Refund amount: ${currency.format(booking.total)}`,
     <strong>Time:</strong> ${escapeHtml(booking.time)}<br />
     <strong>Party size:</strong> ${booking.guests}<br />
     <strong>Refund amount:</strong> ${currency.format(booking.total)}</p>
+    ${bookerFooterHtml(CANCELLATION_POLICY)}
   </body>
 </html>`,
   };
@@ -327,7 +391,7 @@ Tour: ${booking.tourName}
 Date: ${formatDate(booking.date)}
 Time: ${booking.time}
 Party size: ${booking.guests}
-Refund amount: ${currency.format(booking.total)}`,
+Refund amount: ${currency.format(booking.total)}${bookerFooterText()}`,
     html: `<!doctype html>
 <html lang="en">
   <head><meta charset="utf-8" /><title>${escapeHtml(booking.tourName)} cancellation needs support</title></head>
@@ -339,6 +403,7 @@ Refund amount: ${currency.format(booking.total)}`,
     <strong>Time:</strong> ${escapeHtml(booking.time)}<br />
     <strong>Party size:</strong> ${booking.guests}<br />
     <strong>Refund amount:</strong> ${currency.format(booking.total)}</p>
+    ${bookerFooterHtml()}
   </body>
 </html>`,
   };
@@ -355,7 +420,7 @@ Tour: ${booking.tourName}
 Date: ${formatDate(booking.date)}
 Time: ${booking.time}
 Party size: ${booking.guests}
-Refund amount: ${currency.format(booking.total)}`,
+Refund amount: ${currency.format(booking.total)}${bookerFooterText()}`,
     html: `<!doctype html>
 <html lang="en">
   <head><meta charset="utf-8" /><title>${escapeHtml(booking.tourName)} refund needs support</title></head>
@@ -367,6 +432,7 @@ Refund amount: ${currency.format(booking.total)}`,
     <strong>Time:</strong> ${escapeHtml(booking.time)}<br />
     <strong>Party size:</strong> ${booking.guests}<br />
     <strong>Refund amount:</strong> ${currency.format(booking.total)}</p>
+    ${bookerFooterHtml()}
   </body>
 </html>`,
   };
