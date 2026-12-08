@@ -2,15 +2,6 @@ import type { NormalizedTour } from '../app/lib/types';
 
 type CatalogTour = Omit<NormalizedTour, 'blockedDates' | 'test'>;
 
-// Bookable tours from https://cinematicsitesofsavannah.com/savannah-movie-tours/.
-// Names, copy, prices, durations, and images match each tour's page on that site so the
-// handoff from WordPress feels continuous. Images are the cards visitors click on the Tours page.
-//
-// Start times, capacity, and meeting point belong to Operators, so new tours start without them
-// and stay hidden from Bookers until an Operator sets them in /admin/tours (see isTourReady).
-// Reseeding never overwrites them.
-//
-// "Movies Along the Marsh Boat Tour" is left out while the site lists it as Closed for the Season.
 const operatorSettings = { maxGuests: 0, startTimes: [], meetingPoint: '' };
 
 export const tours: CatalogTour[] = [

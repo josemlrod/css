@@ -1,7 +1,6 @@
 import type { Doc } from '../_generated/dataModel';
 import type { QueryCtx } from '../_generated/server';
 
-// The amount actually charged lives on the Checkout Attempt, so later price edits don't rewrite history.
 export async function getBookingTotal(
   ctx: QueryCtx,
   booking: Doc<'bookings'>,
@@ -14,8 +13,6 @@ export async function getBookingTotal(
   return checkoutAttempt?.total ?? tourPrice * booking.guests;
 }
 
-// A paid Booking gets its first refund when it's canceled. A canceled Booking whose refund
-// failed can have it retried. Anything else has nothing to refund.
 export function bookingRefundAttempt(
   booking: Pick<Doc<'bookings'>, 'cancelled' | 'paymentStatus' | 'paypalCaptureId'>,
 ) {

@@ -199,7 +199,6 @@ export default function ManageTour({ loaderData }: Route.ComponentProps) {
                 compact
               />
 
-              {/* Reason */}
               <section className='mt-6'>
                 <p className='text-sm font-medium'>
                   Cancellation reason{' '}
@@ -313,7 +312,6 @@ export async function action({ request, params: { bookingId } }: Route.ActionArg
   const token = new URL(request.url).searchParams.get('token');
   const body: { reason?: unknown } | null = await request.json().catch(() => null);
 
-  // The reason the Booker picked on the cancel screen, or null if they skipped it.
   logEvent('cancellation.requested', {
     bookingId,
     cancelReason:
@@ -364,7 +362,6 @@ export async function action({ request, params: { bookingId } }: Route.ActionArg
     case 'refund_failed':
       return { view: View.REFUND_FAILED };
     default:
-      // PayPal took the refund, even if the Booking still needs fixing by hand.
       return { view: View.CANCELLED };
   }
 }

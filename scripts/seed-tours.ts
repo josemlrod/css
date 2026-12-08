@@ -2,8 +2,6 @@ import { spawnSync } from 'node:child_process';
 
 import { tours } from './tour-catalog';
 
-// seedTours is internal, so it runs through the Convex CLI with deploy credentials.
-// Extra arguments pass through, for example `bun run seed:tours --prod`.
 const result = spawnSync(
   'npx',
   [

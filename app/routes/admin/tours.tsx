@@ -49,7 +49,6 @@ export async function action({ request }: Route.ActionArgs) {
   return { ok: true as const, message: `Saved ${formData.get('name')}` };
 }
 
-// Shared by every editor so the result toast outlives the editor that closes on save.
 const SAVE_FETCHER_KEY = 'tour-settings';
 
 export default function AdminTours({ loaderData }: Route.ComponentProps) {
@@ -57,7 +56,6 @@ export default function AdminTours({ loaderData }: Route.ComponentProps) {
   const saved = useFetcher<typeof action>({ key: SAVE_FETCHER_KEY });
   const wasSaving = useRef(false);
 
-  // Close the editor once a save lands. The editor itself remounts when the saved tour revalidates.
   useEffect(() => {
     if (saved.state !== 'idle') {
       wasSaving.current = true;
@@ -126,7 +124,6 @@ export default function AdminTours({ loaderData }: Route.ComponentProps) {
 function TourEditor({ tour, onCancel }: { tour: Tour; onCancel: () => void }) {
   const fetcher = useFetcher<typeof action>({ key: SAVE_FETCHER_KEY });
   const [price, setPrice] = useState(String(tour.price));
-  // New tours are seeded with capacity 0, meaning not set. Start the field empty.
   const [maxGuests, setMaxGuests] = useState(tour.maxGuests ? String(tour.maxGuests) : '');
   const [startTimes, setStartTimes] = useState(tour.startTimes);
   const [meetingPoint, setMeetingPoint] = useState(tour.meetingPoint);

@@ -12,7 +12,6 @@ export function assertServerSecret(serverSecret: string) {
   }
 }
 
-// Public functions callable only by the app server, which passes CONVEX_SERVER_SECRET.
 export function serverQuery<Args extends PropertyValidators, Output>(definition: {
   args: Args;
   handler: (ctx: QueryCtx, args: ObjectType<Args>) => Output;

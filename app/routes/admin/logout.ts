@@ -16,7 +16,6 @@ export function loader() {
 export async function action({ request }: Route.ActionArgs) {
   const tokens = await readOperatorTokens(request);
 
-  // Ends the Convex Auth session too, so a copied cookie stops working.
   if (tokens) await convexAuthAction(api.auth.signOut, {}, tokens.token).catch(() => {});
 
   return redirect('/admin/login', {

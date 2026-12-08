@@ -20,7 +20,6 @@ function fakeCtx(docs: Record<string, Record<string, unknown>>) {
     patch: async (id: string, fields: Record<string, unknown>) => {
       patches.push([id, fields]);
     },
-    // Only the `gt` index ranges the activity query uses.
     query: () => {
       const rows = Object.values(docs);
       return {

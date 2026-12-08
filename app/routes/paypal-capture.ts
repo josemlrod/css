@@ -41,7 +41,6 @@ export async function action({ params, request }: Route.ActionArgs) {
     return data({ ok: false, error: 'Invalid PayPal order' }, { status: 400 });
   }
 
-  // The Booker approved in PayPal and the browser asked us to take the payment.
   logEvent('checkout.capture_requested', {
     checkoutAttemptId,
     paypalOrderId: orderId,
