@@ -81,7 +81,6 @@ export function StatusPill({ booking }: { booking: BookingState }) {
   );
 }
 
-// Shows the latest action result. Pass the action's data object; a new object re-shows the toast.
 export function ActionToast({
   result,
 }: {

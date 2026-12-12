@@ -25,8 +25,6 @@ import type { CheckoutAttemptId, Tour as TourType } from '~/lib/types';
 
 export const middleware: Route.MiddlewareFunction[] = [loadOperator];
 
-// The test tour is for Operators testing production, and a tour without start times, capacity,
-// or a meeting point isn't set up yet. Operators can preview both. Everyone else gets a 404.
 async function getVisibleTour(slug: string, context: Route.LoaderArgs['context']) {
   const tour = await convexQuery(api.tours.getTourBySlug, { slug });
   const hidden = tour && (tour.test || !isTourReady(tour));
@@ -39,7 +37,6 @@ export default function Tour({ loaderData }: Route.ComponentProps) {
 
   return (
     <main className='mx-auto max-w-6xl px-4 py-5 md:mt-6 md:px-6 md:py-8'>
-      {/* Header */}
       <div className='mb-8 flex flex-col items-start gap-4 md:mb-10 md:flex-row md:items-end md:justify-between'>
         <div>
           <p className='font-mono text-sm uppercase tracking-[0.18em] text-muted-foreground'>
@@ -63,7 +60,6 @@ export default function Tour({ loaderData }: Route.ComponentProps) {
       </div>
 
       <div className='grid gap-10 lg:grid-cols-[1fr_1fr]'>
-        {/* Image side */}
         <div className='space-y-4'>
           <div className='relative  overflow-hidden rounded-lg bg-muted'>
             <img

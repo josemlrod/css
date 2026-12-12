@@ -21,7 +21,6 @@ const sessionCookie = createCookie('operator_session', {
   maxAge: 60 * 60 * 24 * 30,
 });
 
-// When this browser last marked Recent activity as seen. Per browser, not per Operator.
 const activitySeenCookie = createCookie('operator_activity_seen', {
   path: '/',
   httpOnly: true,
@@ -31,7 +30,6 @@ const activitySeenCookie = createCookie('operator_activity_seen', {
 });
 
 export const operatorContext = createContext<Operator>();
-// Set by loadOperator on pages outside the console. Null when nobody is signed in.
 export const optionalOperatorContext = createContext<Operator | null>(null);
 
 export async function readActivitySeenAt(request: Request) {
@@ -42,7 +40,6 @@ export function serializeActivitySeenAt(seenAt: number) {
   return activitySeenCookie.serialize(seenAt);
 }
 
-// Where to go after sign-in. Only console pages, so the login can't bounce anywhere else.
 export function getOperatorReturnPath(redirectTo: unknown) {
   return typeof redirectTo === 'string' && /^\/admin\/(?!\/)/.test(redirectTo)
     ? redirectTo
@@ -72,13 +69,13 @@ function expiresAt(token: string) {
   }
 }
 
-// The signed-in Operator, swapping the refresh token for a new JWT when the current one
-// is within a minute of expiring. `refreshed` means the cookie needs rewriting.
+const TOKEN_REFRESH_MARGIN_MS = 60_000;
+
 export async function getOperatorSession(request: Request) {
   let tokens = await readOperatorTokens(request);
   let refreshed = false;
 
-  if (tokens && expiresAt(tokens.token) - Date.now() < 60_000) {
+  if (tokens && expiresAt(tokens.token) - Date.now() < TOKEN_REFRESH_MARGIN_MS) {
     const result = await convexAuthAction(api.auth.signIn, {
       refreshToken: tokens.refreshToken,
     }).catch(() => null);
@@ -122,7 +119,6 @@ export const requireOperator: MiddlewareFunction<Response> = async (
   return response;
 };
 
-// Like requireOperator, but lets everyone through. Skips Convex when there's no session cookie.
 export const loadOperator: MiddlewareFunction<Response> = async (
   { request, context },
   next,
@@ -134,7 +130,6 @@ export const loadOperator: MiddlewareFunction<Response> = async (
 
   const response = await next();
 
-  // Refresh tokens are single-use, so a rotated session has to reach the cookie.
   if (refreshed) response.headers.append('Set-Cookie', await serializeOperatorSession(tokens));
 
   return response;

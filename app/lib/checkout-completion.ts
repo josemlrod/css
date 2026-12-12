@@ -26,7 +26,6 @@ type CompletedPayPalCapture = CapturePayment & {
   paypalOrderId: string;
 };
 
-// PayPal capture statuses are open-ended; only a COMPLETED capture must carry its payment.
 export type PayPalCapture =
   | CompletedPayPalCapture
   | (Partial<CapturePayment> & { status: string; paypalOrderId: string });
@@ -89,9 +88,6 @@ async function finalizePaidCapture({
   }
 }
 
-// The one place a PayPal capture becomes a Payment Status. The capture route and the
-// webhook only translate their input into a capture; per ADR 0002, only a COMPLETED
-// capture can create a Booking, and a PENDING capture waits for the webhook.
 export async function completeCapture(capture: PayPalCapture): Promise<PaymentStatus> {
   if (isCompleted(capture)) return finalizePaidCapture(capture);
 

@@ -15,7 +15,6 @@ vi.mock('resend', () => ({
   },
 }));
 
-// The tour's price has since changed: what the Booker paid is $158, not 2 × $99.
 const tour: Tour = {
   _id: 'tour_1' as TourId,
   _creationTime: 0,

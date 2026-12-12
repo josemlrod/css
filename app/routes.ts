@@ -19,7 +19,6 @@ export default [
     route('/paypal/webhook', 'routes/paypal-webhook.ts'),
     route('/manage/:bookingId', 'routes/manage-tour.tsx'),
   ]),
-  // Operator console. The layout's middleware sends signed-out visitors to /admin/login.
   ...prefix('admin', [
     route('login', 'routes/admin/login.tsx'),
     route('logout', 'routes/admin/logout.ts'),

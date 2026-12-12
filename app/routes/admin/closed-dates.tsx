@@ -23,7 +23,6 @@ import { api } from '../../../convex/_generated/api';
 import type { Route } from './+types/closed-dates';
 import { formatShortDate } from './bookings';
 
-// Shared so the result toast survives the list re-rendering after a reopen.
 const FETCHER_KEY = 'closed-dates';
 
 export async function loader() {

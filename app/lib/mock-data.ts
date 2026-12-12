@@ -213,7 +213,6 @@ export const bookings: Booking[] = [
   },
 ];
 
-// Revenue & bookings over the last 14 days (for dashboard charts)
 export const revenueByDay = [
   { date: 'Apr 30', bookings: 12, revenue: 612 },
   { date: 'May 01', bookings: 18, revenue: 942 },

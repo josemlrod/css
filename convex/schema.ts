@@ -4,7 +4,6 @@ import { v } from 'convex/values';
 
 export default defineSchema({
   ...authTables,
-  // Operators who can sign in to /admin. Convex Auth's default users table, trimmed to name and email.
   users: defineTable({
     name: v.optional(v.string()),
     email: v.string(),
@@ -26,9 +25,7 @@ export default defineSchema({
     highlights: v.array(v.string()),
     startTimes: v.array(v.string()),
     meetingPoint: v.string(),
-    // YYYY-MM-DD dates the operator closed from /admin/closed-dates. The seed never sets it.
     blockedDates: v.optional(v.array(v.string())),
-    // Only seedTestTour sets it. Signed-in Operators can book it; everyone else gets a 404.
     test: v.optional(v.boolean()),
     updatedAt: v.number(),
   }).index('by_slug', ['slug']),

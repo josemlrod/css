@@ -18,7 +18,6 @@ export async function action({ request }: Route.ActionArgs) {
   // with a stale JWT would leave the Convex session and its refresh token alive.
   const { tokens } = await getOperatorSession(request);
 
-  // Ends the Convex Auth session too, so a copied cookie stops working.
   if (tokens) {
     await convexAuthAction(api.auth.signOut, {}, tokens.token).catch((error) =>
       console.error('Could not end the Operator session in Convex', error),

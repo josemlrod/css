@@ -1,9 +1,7 @@
 export const BOOKING_TIME_ZONE = 'America/New_York';
 
-// Bookers can book up to this many days ahead. Pending the operator's answer in #58.
 export const MAX_BOOKING_WINDOW_DAYS = 90;
 
-// How long before a tour starts that booking closes. Set once #58 picks a value.
 export const BOOKING_LEAD_TIME_MS = 0;
 
 export function getTodayInBookingTimeZone(now = Date.now()) {
@@ -58,8 +56,6 @@ function getBookingTimeZoneOffset(timestamp: number) {
   );
 }
 
-// Turns a tour date and start time ("2026-09-25", "9:00 AM") into a timestamp
-// in the booking time zone, regardless of the server's TZ.
 export function getTourStartAt(date: string, time: string) {
   const match = /^(\d{1,2}):(\d{2}) ([AP]M)$/.exec(time);
   if (!match) return NaN;

@@ -45,7 +45,6 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   };
 }
 
-// Picks up new Bookings and cancellations while the console stays open.
 const REFRESH_MS = 60_000;
 
 function useRefreshWhileVisible() {
@@ -85,7 +84,6 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
   return (
     <>
       <SmallScreenNotice />
-      {/* The console is laid out for desktop widths; smaller screens get the notice instead. */}
       <div className='hidden min-h-screen bg-muted/50 lg:flex'>
         <aside className='sticky top-0 flex h-screen w-60 shrink-0 flex-col border-r border-border bg-card'>
           <div className='h-2 bg-secondary bg-[url(/nav-banner-bkgrd1.gif)] bg-repeat-x' />

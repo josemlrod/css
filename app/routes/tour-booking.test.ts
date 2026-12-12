@@ -76,7 +76,7 @@ function bookingRequest(overrides: Record<string, string> = {}, guestNames: stri
 describe('tour booking action', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date('2026-09-25T14:00:00Z')); // 10:00 AM Eastern
+    vi.setSystemTime(new Date('2026-09-25T14:00:00Z'));
   });
 
   afterEach(() => {
@@ -150,7 +150,7 @@ describe('tour booking action', () => {
   });
 
   it('rejects a start time that has already passed today', async () => {
-    vi.setSystemTime(new Date('2026-09-25T15:30:00Z')); // 11:30 AM Eastern
+    vi.setSystemTime(new Date('2026-09-25T15:30:00Z'));
     getTourBySlugMock.mockResolvedValueOnce(tour as never);
 
     const response = await action({

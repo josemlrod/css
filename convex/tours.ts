@@ -43,7 +43,6 @@ export const seedTours = internalMutation({
     tours: v.array(v.object(tourFields)),
   },
   handler: async (ctx, { tours }) => {
-    // Update tours in place by slug so tour IDs stay stable for Bookings and links.
     for (const tour of tours) {
       const existingTour = await ctx.db
         .query('tours')
@@ -51,8 +50,6 @@ export const seedTours = internalMutation({
         .unique();
 
       if (existingTour) {
-        // Price, capacity, start times, and meeting point are edited by the operator in /admin/tours,
-        // so reseeding only refreshes descriptive content on existing tours.
         const {
           price: _price,
           maxGuests: _maxGuests,
@@ -70,8 +67,6 @@ export const seedTours = internalMutation({
   },
 });
 
-// A $1 tour Operators book, cancel, and refund to smoke-test production with real payments.
-// Its name labels its Bookings in the console and in operator emails.
 export const seedTestTour = internalMutation({
   args: {},
   handler: async (ctx) => {
