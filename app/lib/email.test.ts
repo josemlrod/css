@@ -229,7 +229,7 @@ describe('Booking Communication sending', () => {
     ['capacity_refund', { checkoutAttempt, tour }, false],
     ['cancellation_refund_failed', paidBooking, false],
     ['refund_failed', paidBooking, false],
-  ] as const)('only BCCs the business on eligible Booker emails: %s', async (kind, records, bcc) => {
+  ] as const)('only BCCs the business on eligible Booker emails and replies go to support: %s', async (kind, records, bcc) => {
     configure();
     process.env.BUSINESS_EMAIL = 'cinematicsitesofsavannah@gmail.com';
     sendMock.mockResolvedValue({ data: { id: 'email_1' }, error: null });
@@ -237,7 +237,10 @@ describe('Booking Communication sending', () => {
     await sendBookingCommunication(kind, records as never);
 
     const [bookerEmail, ...operatorEmails] = sendMock.mock.calls.map(([email]) => email);
-    expect(bookerEmail.to).toBe('booker@example.com');
+    expect(bookerEmail).toMatchObject({
+      to: 'booker@example.com',
+      replyTo: 'cinematicsitesofsavannah@gmail.com',
+    });
     if (bcc) {
       expect(bookerEmail.bcc).toBe('cinematicsitesofsavannah@gmail.com');
     } else {
