@@ -185,8 +185,8 @@ Tracked in #79.
 - [ ] Generate `CONVEX_SERVER_SECRET` and set the same value on the production Convex deployment (`npx convex env set CONVEX_SERVER_SECRET <value> --prod`) and in Fly secrets.
 - [ ] Verify the sending domain in Resend (SPF and DKIM). Put `RESEND_FROM_EMAIL` on that domain and `RESEND_API_KEY` in Fly secrets.
 - [ ] Send test emails to Gmail and Outlook and confirm they don't land in spam.
-- [ ] Set `APP_ORIGIN=https://booking.cinematicsitesofsavannah.com` in Fly secrets. It still holds the Fly hostname.
-- [ ] Set `OPERATOR_EMAIL` in Fly secrets once #58 names the recipient. Without it, operator notifications are only logged.
+- [x] Set `APP_ORIGIN=https://booking.cinematicsitesofsavannah.com` in Fly secrets.
+- [x] Set `OPERATOR_EMAIL=cinematicsitesofsavannah@gmail.com` in Fly secrets. Without it, operator notifications are only logged.
 - [ ] Set `BUSINESS_EMAIL=cinematicsitesofsavannah@gmail.com` in Fly secrets for blind copies of Booker confirmation and cancellation emails. The confirmation copy includes the private manage link, so this inbox must be trusted. Leaving it unset sends no business copy.
 - [ ] Run one real live-mode purchase at a low test price, then self-cancel it for a refund. Check webhook deliveries in the PayPal dashboard.
 - [ ] Update the WordPress tour links to the production slugs from item 2.
