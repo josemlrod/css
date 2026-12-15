@@ -551,6 +551,7 @@ async function sendEmail(
     const { error } = await resend.emails.send({
       from: requireEnv('RESEND_FROM_EMAIL'),
       to,
+      replyTo: SUPPORT_EMAIL,
       ...(bcc ? { bcc } : {}),
       ...email,
     });
