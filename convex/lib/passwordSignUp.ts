@@ -6,10 +6,11 @@ type Authorize<DataModel extends GenericDataModel> =
   ConvexCredentialsUserConfig<DataModel>['authorize'];
 
 // Convex Auth's `signUp` flow checks the password of an account that already exists and
-// signs in on a match, without the failed-attempt limit its `signIn` flow has. `auth:signIn`
-// is public, so that is unlimited password guessing against an Operator. This makes
-// `signUp` fail for an email that already has a password account, before any password
-// check, which leaves the rate-limited `signIn` flow as the only way to try a password.
+// signs in on a match. Before 0.0.99 it skipped the failed-attempt limit its `signIn` flow
+// has, and `auth:signIn` is public, so that was unlimited password guessing against an
+// Operator. 0.0.99 added the limit. This still makes `signUp` fail for an email that already
+// has a password account, before any password check, so `signIn` is the only way to try a
+// password.
 export function blockSignUpForExistingAccounts<DataModel extends GenericDataModel>(
   provider: ConvexCredentialsConfig,
   accountExists: (ctx: Parameters<Authorize<DataModel>>[1], email: string) => Promise<boolean>,

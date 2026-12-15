@@ -14,7 +14,7 @@
   "dependencies": {
     "@auth/core": "^0.41.1",
     "@base-ui/react": "^1.4.1",
-    "@convex-dev/auth": "^0.0.96",
+    "@convex-dev/auth": "^0.0.100",
     "@fontsource-variable/open-sans": "^5.2.7",
     "@hugeicons/core-free-icons": "^4.1.4",
     "@hugeicons/react": "^1.1.6",
