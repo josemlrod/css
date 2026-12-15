@@ -11,7 +11,6 @@ type Row = { _id: string; email: string };
 
 process.env.CONVEX_SERVER_SECRET = 'test-server-secret';
 
-// Calls a server function's handler the way the app server does, with the server secret.
 function handler<Args, Result>(fn: unknown) {
   const { _handler } = fn as { _handler: (ctx: never, args: object) => Promise<Result> };
   return (ctx: never, args: Args) =>

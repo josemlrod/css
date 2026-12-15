@@ -1,3 +1,4 @@
+import { ConvexError } from 'convex/values';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RouterContextProvider } from 'react-router';
 
@@ -10,6 +11,7 @@ import {
 } from '~/lib/operator-session.server';
 
 import { isOperatorEmail } from '../../../convex/lib/operators';
+import { ACCOUNT_EXISTS } from '../../../convex/lib/passwordSignUp';
 import { action as loginAction } from './login';
 
 vi.mock('~/lib/convex.server', () => ({
@@ -160,11 +162,9 @@ describe('login action', () => {
       await login({ intent: 'sign-in', email: 'ops@example.com', password: 'wrong-pass' }),
     ).toMatchObject({ mode: 'sign-in', error: expect.stringContaining("don't match") });
     const signUp = { intent: 'sign-up', name: 'Ana', email: 'ops@example.com', password: 'supersecret' };
-    query.mockResolvedValueOnce(true);
-    expect(await login(signUp)).toMatchObject({ error: expect.stringContaining('already exists') });
-    expect(query).toHaveBeenCalledWith(expect.anything(), { email: 'ops@example.com' });
-    query.mockRejectedValueOnce(new Error('down'));
     expect(await login(signUp)).toMatchObject({ error: expect.stringContaining('operator list') });
+    authAction.mockRejectedValueOnce(new ConvexError(ACCOUNT_EXISTS));
+    expect(await login(signUp)).toMatchObject({ error: expect.stringContaining('already exists') });
     expect(await login({ intent: 'link-sign-in', code: 'used' })).toMatchObject({ mode: 'link' });
     authAction.mockReset();
   });
