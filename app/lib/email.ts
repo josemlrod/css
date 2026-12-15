@@ -6,8 +6,11 @@ import {
   type Policy,
 } from '~/lib/booking-policies';
 import { SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_HREF } from '~/lib/contact';
+import { convexQuery } from '~/lib/convex.server';
 import { logError, logEvent } from '~/lib/log';
 import type { Booking, CheckoutAttempt, Tour } from '~/lib/types';
+
+import { api } from '../../convex/_generated/api';
 
 type BookerDetails = Pick<
   Booking,
@@ -578,22 +581,36 @@ async function notifyOperator(
   record: EmailRecord,
 ) {
   const type = `operator_${event}`;
-  const to = process.env.OPERATOR_EMAIL;
+  const recipients = await operatorRecipients(type, record);
 
-  if (!to) {
-    logError('email.failed', new Error('OPERATOR_EMAIL is required'), {
+  if (!recipients.length) {
+    logError('email.failed', new Error('No Operator email recipients or OPERATOR_EMAIL'), {
       type,
       ...record,
     });
     return false;
   }
 
-  return sendEmail(
-    type,
-    record,
-    to,
-    createOperatorNotificationEmail(event, communication, record),
-  );
+  const email = createOperatorNotificationEmail(event, communication, record);
+  // One email per recipient, so recipients don't see each other's addresses and a bad
+  // address fails only its own send.
+  const sent = await Promise.all(recipients.map((to) => sendEmail(type, record, to, email)));
+
+  return sent.every(Boolean);
+}
+
+// The recipients Operators manage at /admin/notifications. While that list is empty, or
+// Convex can't be reached, OPERATOR_EMAIL gets the email so notifications never stop.
+async function operatorRecipients(type: string, record: EmailRecord) {
+  try {
+    const recipients = await convexQuery(api.operatorRecipients.listOperatorRecipients, {});
+    if (recipients.length) return recipients;
+  } catch (error) {
+    logError('operator_recipients.failed', error, { type, ...record });
+  }
+
+  const fallback = process.env.OPERATOR_EMAIL;
+  return fallback ? [fallback] : [];
 }
 
 export async function sendOperatorNotification(

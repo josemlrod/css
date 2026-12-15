@@ -35,6 +35,10 @@ _Avoid_: Booking Status
 An allowlisted staff member who signs in to the operator console at `/admin`. Stored with only a name and email.
 _Avoid_: Admin, User
 
+**Operator email recipient**:
+An email address that gets Operator notifications about new Bookings, cancellations, and refund problems. Operators manage the list at `/admin/notifications`. A recipient doesn't need to be an Operator.
+_Avoid_: Admin email
+
 ## Relationships
 
 - A **Booker** provides contact information for a tour booking.

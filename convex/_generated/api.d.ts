@@ -16,6 +16,7 @@ import type * as lib_authEmail from "../lib/authEmail.js";
 import type * as lib_bookings from "../lib/bookings.js";
 import type * as lib_operators from "../lib/operators.js";
 import type * as lib_serverFunctions from "../lib/serverFunctions.js";
+import type * as operatorRecipients from "../operatorRecipients.js";
 import type * as operators from "../operators.js";
 import type * as tours from "../tours.js";
 
@@ -34,6 +35,7 @@ declare const fullApi: ApiFromModules<{
   "lib/bookings": typeof lib_bookings;
   "lib/operators": typeof lib_operators;
   "lib/serverFunctions": typeof lib_serverFunctions;
+  operatorRecipients: typeof operatorRecipients;
   operators: typeof operators;
   tours: typeof tours;
 }>;

@@ -314,7 +314,7 @@
             <div class="step"><div class="num">1</div><div class="step-body"><h3>Order captured</h3><p>The SDK approval callback posts the private Checkout Attempt token and Order ID to <code>/paypal/capture/:checkoutAttemptId</code>. The server verifies both before calling PayPal.</p></div></div>
             <div class="step"><div class="num">2</div><div class="step-body"><h3>Attempt reconciled</h3><p>The capture route and the webhook both hand the capture status and Order ID to <code>completeCapture</code>, the one place that turns a PayPal capture into a Payment Status. <code>COMPLETED</code> also passes amount, currency, and Capture ID, and <code>completeCheckoutAttempt</code> checks idempotency and current capacity. <code>PENDING</code> leaves the attempt pending until the webhook reports its final state. <code>DECLINED</code> or <code>FAILED</code> marks a pending attempt <code>failed</code>. Any other status is an error.</p></div></div>
             <div class="step"><div class="num">3</div><div class="step-body"><h3>Booking created</h3><p>If capacity exists, the app inserts the Booking with <code>paymentStatus: paid</code> and marks the attempt <code>paid</code>. The capture route returns the resulting Payment Status to the browser. If PayPal took the payment but completion then throws, the route logs <code>checkout.completion_failed</code> and still answers <code>pending</code>, so the Booker lands on the status page instead of an error that invites a second payment. The <code>PAYMENT.CAPTURE.COMPLETED</code> webhook finishes the Booking, and the status page re-checks a pending payment every 5 seconds for 2 minutes.</p></div></div>
-            <div class="step"><div class="num">4</div><div class="step-body"><h3>Email sent</h3><p>App sends Booking details and private <code>/manage/:bookingId?token=...</code> link, BCC'd to <code>BUSINESS_EMAIL</code> when configured. Then it emails <code>OPERATOR_EMAIL</code> a "New Booking" notification. If the Booker's email failed, that notification is a "Booking email failed" alert instead, so the operator can reach the Booker.</p></div></div>
+            <div class="step"><div class="num">4</div><div class="step-body"><h3>Email sent</h3><p>App sends Booking details and private <code>/manage/:bookingId?token=...</code> link, BCC'd to <code>BUSINESS_EMAIL</code> when configured. Then it emails each Operator email recipient a "New Booking" notification. If the Booker's email failed, that notification is a "Booking email failed" alert instead, so the operator can reach the Booker.</p></div></div>
           </div>
         </div>
       </section>
@@ -356,13 +356,13 @@
       <section class="card">
         <h2>Operator Notifications</h2>
         <p>
-          The app emails <code>OPERATOR_EMAIL</code> for each new Booking, Booker
+          The app emails each Operator email recipient for each new Booking, Booker
           self-cancellation, self-cancellation whose refund PayPal rejects,
           capacity refund, and refund failure. Each email lists the tour, date,
           time, party size, Booker name and email, total, and the Booking or
           Checkout Attempt ID. New-Booking emails and failed-confirmation alerts also include guest names when the Booker supplied any. The operator Booking detail page shows those names, or None for an empty list. Guest names are not added to refund or cancellation emails or the Booker's manage page. Booking emails link to
           <code>/admin/bookings/:bookingId</code>. A signed-out Operator signs in
-          and lands back on that Booking. These <code>OPERATOR_EMAIL</code>
+          and lands back on that Booking. These Operator
           summaries never include the manage link, because it carries the Booker's
           access token. The separate confirmation copy to <code>BUSINESS_EMAIL</code>
           does include it. A failed
@@ -370,6 +370,17 @@
           payment or cancellation response. Cancellations the operator starts
           from <code>/admin</code> don't send one. The <code>/admin/bookings</code>
           list is the roster.
+        </p>
+        <p>
+          Operators manage the recipient list at <code>/admin/notifications</code>,
+          stored in the Convex <code>operatorRecipients</code> table. A recipient
+          doesn't need a console account. Adding or removing one takes effect on
+          the next email, with no deploy or secret change. Each recipient gets a
+          separate email, so they don't see each other's addresses and a bad
+          address fails only its own send. While the list is empty, or Convex
+          can't return it, the email goes to <code>OPERATOR_EMAIL</code> instead.
+          The first add to an empty list also adds <code>OPERATOR_EMAIL</code>, so
+          that address keeps getting emails until an Operator removes it.
         </p>
         <p>
           The console shows the same activity. <code>/admin/bookings</code> has a

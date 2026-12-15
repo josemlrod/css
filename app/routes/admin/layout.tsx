@@ -2,6 +2,7 @@ import {
   CalendarOff,
   ExternalLink,
   LogOut,
+  Mail,
   Map as MapIcon,
   Monitor,
   Ticket,
@@ -79,6 +80,7 @@ export default function AdminLayout({ loaderData }: Route.ComponentProps) {
       badge: 0,
       newCount: 0,
     },
+    { to: '/admin/notifications', label: 'Notifications', icon: Mail, badge: 0, newCount: 0 },
   ];
 
   return (

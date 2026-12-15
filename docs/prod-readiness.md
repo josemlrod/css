@@ -99,7 +99,9 @@ Scrappy fix:
 - Send an email to the operator address on every Booking and every cancellation.
 - Use the Convex dashboard `bookings` table as the roster until the admin dashboard exists.
 
-Shipped: `OPERATOR_EMAIL` gets an email for each new Booking, Booker self-cancellation, self-cancellation whose refund PayPal rejects, capacity refund, and refund failure (`sendOperatorNotification` in `app/lib/email.ts`). Booking emails link to the Booking in the operator console, and sign-in returns the Operator to it. The operator console's `/admin/bookings` list is the roster, so the Convex dashboard isn't needed. Its Recent activity panel shows the last 7 days of new Bookings and cancellations, with New markers and a count on the Bookings menu item until the Operator marks them seen in that browser. Operator emails never include the Booker's manage link.
+Shipped: each Operator email recipient gets an email for each new Booking, Booker self-cancellation, self-cancellation whose refund PayPal rejects, capacity refund, and refund failure (`sendOperatorNotification` in `app/lib/email.ts`). Booking emails link to the Booking in the operator console, and sign-in returns the Operator to it. The operator console's `/admin/bookings` list is the roster, so the Convex dashboard isn't needed. Its Recent activity panel shows the last 7 days of new Bookings and cancellations, with New markers and a count on the Bookings menu item until the Operator marks them seen in that browser. Operator emails never include the Booker's manage link.
+
+Operators add and remove recipients at `/admin/notifications` (the Convex `operatorRecipients` table, #134). Each recipient gets a separate email. While the list is empty, the email goes to `OPERATOR_EMAIL`, and the first add keeps that address on the list.
 
 ### 7. Stop swallowing email failures (#65)
 
@@ -187,7 +189,7 @@ Tracked in #79.
 - [ ] Verify the sending domain in Resend (SPF and DKIM). Put `RESEND_FROM_EMAIL` on that domain and `RESEND_API_KEY` in Fly secrets.
 - [ ] Send test emails to Gmail and Outlook and confirm they don't land in spam.
 - [x] Set `APP_ORIGIN=https://booking.cinematicsitesofsavannah.com` in Fly secrets.
-- [x] Set `OPERATOR_EMAIL=cinematicsitesofsavannah@gmail.com` in Fly secrets. Without it, operator notifications are only logged.
+- [x] Set `OPERATOR_EMAIL=cinematicsitesofsavannah@gmail.com` in Fly secrets. It is the fallback recipient while the `/admin/notifications` list is empty. With both empty, operator notifications are only logged.
 - [ ] Set `BUSINESS_EMAIL=cinematicsitesofsavannah@gmail.com` in Fly secrets for blind copies of Booker confirmation and cancellation emails. The confirmation copy includes the private manage link, so this inbox must be trusted. Leaving it unset sends no business copy.
 - [ ] Run one real live-mode purchase at a low test price, then self-cancel it for a refund. Check webhook deliveries in the PayPal dashboard.
 - [ ] Update the WordPress tour links to the production slugs from item 2.
@@ -209,7 +211,7 @@ Tracked in #58. Items 4 and 5 depend on these answers.
 - [ ] Do tours run every day at every listed start time, or is the schedule seasonal?
 - [ ] How late can someone book? Up to the start time, or a set number of hours before?
 - [ ] How far ahead can people book?
-- [x] Who should receive new Booking and cancellation emails? `cinematicsitesofsavannah@gmail.com`, set as `OPERATOR_EMAIL`. #134 tracks managing more than one recipient from the operator console.
+- [x] Who should receive new Booking and cancellation emails? `cinematicsitesofsavannah@gmail.com`, set as `OPERATOR_EMAIL`. Operators can now add more recipients at `/admin/notifications` (#134).
 - [ ] Is "full refund up to 24 hours before the tour" final?
 - [ ] Which support email and phone number should Bookers see?
 

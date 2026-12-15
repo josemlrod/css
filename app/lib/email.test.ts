@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { convexQuery } from '~/lib/convex.server';
+
 import {
   createBookingCommunicationEmail,
   sendBookingCommunication,
@@ -8,6 +10,8 @@ import {
 import type { Booking, BookingId, CheckoutAttempt, CheckoutAttemptId, Tour, TourId } from './types';
 
 const { sendMock } = vi.hoisted(() => ({ sendMock: vi.fn() }));
+
+vi.mock('~/lib/convex.server', () => ({ convexQuery: vi.fn(async () => []) }));
 
 vi.mock('resend', () => ({
   Resend: class {
@@ -345,6 +349,37 @@ describe('Booking Communication sending', () => {
     expect(sendMock).toHaveBeenCalledWith(
       expect.objectContaining({ to: 'booker@example.com' }),
     );
+  });
+
+  it('emails each Operator recipient separately and reports a failed send', async () => {
+    configure();
+    vi.mocked(convexQuery).mockResolvedValueOnce(['owner@example.com', 'guide@example.com']);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    sendMock
+      .mockResolvedValueOnce({ data: null, error: { name: 'validation_error', message: 'bad' } })
+      .mockResolvedValueOnce({ data: { id: 'email_2' }, error: null });
+
+    await expect(sendOperatorNotification('booker_canceled', paidBooking)).resolves.toBe(false);
+
+    expect(sendMock.mock.calls.map(([{ to, subject }]) => [to, subject])).toEqual([
+      ['owner@example.com', 'Booking canceled: Savannah Food Tour on July 4, 2026 at 10:00 AM'],
+      ['guide@example.com', 'Booking canceled: Savannah Food Tour on July 4, 2026 at 10:00 AM'],
+    ]);
+  });
+
+  it('falls back to OPERATOR_EMAIL when the recipient list cannot load', async () => {
+    configure();
+    vi.mocked(convexQuery).mockRejectedValueOnce(new Error('Convex is down'));
+    const consoleErrorMock = vi.spyOn(console, 'error').mockImplementation(() => {});
+    sendMock.mockResolvedValue({ data: { id: 'email_1' }, error: null });
+
+    await expect(sendOperatorNotification('booker_canceled', paidBooking)).resolves.toBe(true);
+
+    expect(sendMock).toHaveBeenCalledWith(expect.objectContaining({ to: 'operator@example.com' }));
+    expect(JSON.parse(consoleErrorMock.mock.calls[0][0])).toMatchObject({
+      event: 'operator_recipients.failed',
+      bookingId: 'booking_123',
+    });
   });
 
   it('logs instead of sending an operator notification without OPERATOR_EMAIL', async () => {
