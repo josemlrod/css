@@ -29,6 +29,7 @@ export default [
       ]),
       route('tours', 'routes/admin/tours.tsx'),
       route('closed-dates', 'routes/admin/closed-dates.tsx'),
+      route('notifications', 'routes/admin/notifications.tsx'),
     ]),
   ]),
   route('*', 'routes/$.tsx'),

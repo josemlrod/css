@@ -88,4 +88,8 @@ export default defineSchema({
   })
     .index('by_paypalOrderId', ['paypalOrderId'])
     .index('by_paypalRefundId', ['paypalRefundId']),
+
+  operatorRecipients: defineTable({
+    email: v.string(),
+  }).index('by_email', ['email']),
 });

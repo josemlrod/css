@@ -7,6 +7,7 @@ import { refundBooking } from '~/lib/refunds';
 import { action as bookingAction, loader as bookingLoader } from './booking';
 import { action as bookingsAction } from './bookings';
 import { action as closedDatesAction } from './closed-dates';
+import { action as notificationsAction } from './notifications';
 import { action as toursAction } from './tours';
 
 vi.mock('~/lib/convex.server', () => ({ convexMutation: vi.fn(), convexQuery: vi.fn() }));
@@ -151,5 +152,46 @@ describe('admin tour actions', () => {
       ['tours:setTourDateBlocked', { tourIds: ['tour_1', 'tour_2'], date: '2099-12-25', blocked: true }],
       ['tours:setTourDateBlocked', { tourIds: ['tour_1', 'tour_2'], date: '2000-01-01', blocked: false }],
     ]);
+  });
+
+  it('validates, adds, and removes Operator email recipients', async () => {
+    process.env.OPERATOR_EMAIL = 'owner@example.com';
+    mutation
+      .mockResolvedValueOnce({ added: true, keptFallback: 'owner@example.com' })
+      .mockResolvedValueOnce({ added: false, reason: 'duplicate' })
+      .mockResolvedValueOnce({ added: false, reason: 'full' })
+      .mockResolvedValueOnce(true)
+      .mockResolvedValueOnce(false);
+
+    await expect(notificationsAction(post({ intent: 'add', email: 'nope' }))).resolves.toEqual({
+      ok: false,
+      error: 'Enter a valid email address.',
+    });
+    await expect(
+      notificationsAction(post({ intent: 'add', email: ' Guide@Example.com ' })),
+    ).resolves.toEqual({ ok: true, message: 'Added guide@example.com and kept owner@example.com' });
+    await expect(
+      notificationsAction(post({ intent: 'add', email: 'guide@example.com' })),
+    ).resolves.toEqual({ ok: false, error: 'guide@example.com is already on the list.' });
+    await expect(
+      notificationsAction(post({ intent: 'add', email: 'desk@example.com' })),
+    ).resolves.toEqual({
+      ok: false,
+      error: 'The list is full. Remove a recipient before adding desk@example.com.',
+    });
+    await expect(
+      notificationsAction(post({ intent: 'remove', email: 'guide@example.com' })),
+    ).resolves.toEqual({ ok: true, message: 'Removed guide@example.com' });
+    await expect(
+      notificationsAction(post({ intent: 'remove', email: 'gone@example.com' })),
+    ).resolves.toEqual({ ok: false, error: "gone@example.com isn't on the list." });
+    expect(convexCalls(mutation)).toEqual([
+      ['operatorRecipients:addOperatorRecipient', { email: 'guide@example.com', fallbackEmail: 'owner@example.com' }],
+      ['operatorRecipients:addOperatorRecipient', { email: 'guide@example.com', fallbackEmail: 'owner@example.com' }],
+      ['operatorRecipients:addOperatorRecipient', { email: 'desk@example.com', fallbackEmail: 'owner@example.com' }],
+      ['operatorRecipients:removeOperatorRecipient', { email: 'guide@example.com' }],
+      ['operatorRecipients:removeOperatorRecipient', { email: 'gone@example.com' }],
+    ]);
+    delete process.env.OPERATOR_EMAIL;
   });
 });
