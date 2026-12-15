@@ -166,27 +166,28 @@ Tracked in #79.
 
 - [ ] Create a production Convex deployment, separate from dev. Seed the real tours there after item 2 lands.
 - [ ] Set the server secret from item 1 in the production Convex environment and in Fly secrets.
-- [ ] Set up a live PayPal app:
+- [x] Set up a live PayPal app:
   - live `PAYPAL_CLIENT_ID` and `PAYPAL_CLIENT_SECRET` in Fly secrets
   - `PAYPAL_ENV=live` in Fly secrets
   - `VITE_PAYPAL_CLIENT_ID` and `VITE_PAYPAL_ENV=live` as GitHub repo variables (baked in at build time)
-- [ ] Register a live PayPal webhook at `https://<prod-domain>/paypal/webhook` for these events:
+- [x] Register a live PayPal webhook at `https://booking.cinematicsitesofsavannah.com/paypal/webhook` for these events:
   - `PAYMENT.CAPTURE.COMPLETED`
   - `PAYMENT.CAPTURE.DENIED`
-  - `CHECKOUT.PAYMENT-APPROVAL.REVERSED`
+  - `PAYMENT.CAPTURE.DECLINED`
   - `PAYMENT.CAPTURE.REFUNDED`
   - `PAYMENT.REFUND.FAILED`
 
-  Then set `PAYPAL_WEBHOOK_ID`.
-- [ ] Choose the final domain before launch, for example `book.cinematicsitesofsavannah.com`. `APP_ORIGIN` goes into PayPal return URLs and into manage links in sent emails, so changing it later breaks old links.
+  PayPal doesn't offer `CHECKOUT.PAYMENT-APPROVAL.REVERSED` to the live app, so a reversed approval's Checkout Attempt expires at its 30-minute deadline instead.
+- [x] Set `PAYPAL_WEBHOOK_ID` in Fly secrets to that webhook's ID. While it is unset, every webhook delivery returns 400.
+- [x] Choose the final domain: `booking.cinematicsitesofsavannah.com`. Its Fly certificate is issued. `APP_ORIGIN` goes into PayPal return URLs and into manage links in sent emails, so changing it later breaks old links.
 - [x] Add the final domain to `allowedActionOrigins` in `react-router.config.ts` before pointing it at the app. Without it, every form post from that domain returns 400, so Bookers can't check out or cancel and Operators can't sign in. `booking.cinematicsitesofsavannah.com` and the Fly hostname are both listed. Any other domain needs adding the same way.
 - [ ] Set `VITE_CONVEX_URL` to the production deployment in GitHub repo variables.
 - [ ] Generate a production deploy key in the Convex dashboard (production deployment, then Settings, then Deploy Keys) and add it as the `CONVEX_DEPLOY_KEY` GitHub repository secret. Without it, every deploy from `main` fails at the Convex step (#73).
 - [ ] Generate `CONVEX_SERVER_SECRET` and set the same value on the production Convex deployment (`npx convex env set CONVEX_SERVER_SECRET <value> --prod`) and in Fly secrets.
 - [ ] Verify the sending domain in Resend (SPF and DKIM). Put `RESEND_FROM_EMAIL` on that domain and `RESEND_API_KEY` in Fly secrets.
 - [ ] Send test emails to Gmail and Outlook and confirm they don't land in spam.
-- [ ] Set `APP_ORIGIN` in Fly secrets.
-- [ ] Set `OPERATOR_EMAIL` in Fly secrets once #58 names the recipient. Without it, operator notifications are only logged.
+- [x] Set `APP_ORIGIN=https://booking.cinematicsitesofsavannah.com` in Fly secrets.
+- [x] Set `OPERATOR_EMAIL=cinematicsitesofsavannah@gmail.com` in Fly secrets. Without it, operator notifications are only logged.
 - [ ] Set `BUSINESS_EMAIL=cinematicsitesofsavannah@gmail.com` in Fly secrets for blind copies of Booker confirmation and cancellation emails. The confirmation copy includes the private manage link, so this inbox must be trusted. Leaving it unset sends no business copy.
 - [ ] Run one real live-mode purchase at a low test price, then self-cancel it for a refund. Check webhook deliveries in the PayPal dashboard.
 - [ ] Update the WordPress tour links to the production slugs from item 2.
@@ -208,7 +209,7 @@ Tracked in #58. Items 4 and 5 depend on these answers.
 - [ ] Do tours run every day at every listed start time, or is the schedule seasonal?
 - [ ] How late can someone book? Up to the start time, or a set number of hours before?
 - [ ] How far ahead can people book?
-- [ ] Who should receive new Booking and cancellation emails?
+- [x] Who should receive new Booking and cancellation emails? `cinematicsitesofsavannah@gmail.com`, set as `OPERATOR_EMAIL`. #134 tracks managing more than one recipient from the operator console.
 - [ ] Is "full refund up to 24 hours before the tour" final?
 - [ ] Which support email and phone number should Bookers see?
 
