@@ -7,6 +7,8 @@ Use the $1 `test-tour` for anything that takes money. It goes through the real P
 ## Before you start
 
 - [ ] Sign in to `/admin` on one browser. Keep a second, private window signed out. The signed-out window is the Booker.
+- [ ] In the signed-in browser, open `/tour/test-tour`. If it says "not found", create it once with `bun run seed:test-tour --prod`.
+- [ ] Remember that `test-tour` only loads where an Operator is signed in. Sign in to `/admin` on any other browser or phone you use to book it.
 - [ ] Have two inboxes you can read: one Gmail and one Outlook or iCloud.
 - [ ] Open the PayPal live dashboard on the Webhooks page, so you can watch deliveries.
 - [ ] Open `fly logs` in a terminal and leave it running.
@@ -38,8 +40,8 @@ Book `test-tour` from the Operator window for these. Use a date more than 24 hou
 - [ ] **Pay with a card as a guest** (no PayPal login). Same result.
 - [ ] **Close the PayPal window without paying.** You land on a cancel page in plain words, nothing is charged, and you can start again.
 - [ ] Refresh the success page. It still says confirmed, and no second email arrives.
-- [ ] Repeat one payment on a phone. The PayPal window and the card form both work and fit the screen.
-- [ ] In the PayPal dashboard, each payment shows a `PAYMENT.CAPTURE.COMPLETED` webhook delivery with a 200 response. A 400 means `PAYPAL_WEBHOOK_ID` is wrong (#131).
+- [ ] Sign in to `/admin` on a phone and repeat one payment there. The PayPal window and the card form both work and fit the screen.
+- [ ] In the PayPal dashboard, each payment shows a `PAYMENT.CAPTURE.COMPLETED` webhook delivery with a 200 response. If you see a 400, check `fly logs`. `paypal.webhook_rejected` means `PAYPAL_WEBHOOK_ID` is wrong (#131). `paypal.webhook_failed` means PayPal's event was genuine but the app failed to process it.
 
 ## 4. Emails after a Booking
 
@@ -76,15 +78,15 @@ For each Booking above, check every inbox.
 
 ## 7. Edge cases worth one try each
 
-- [ ] **Last spot taken during checkout.** Set `test-tour` capacity to 2 in `/admin/tours`. In two browsers, pick the same date and time with 2 guests each and pay in both. The first gets a Booking. The second gets an automatic refund, and both that Booker and Operators get a refund email. Set capacity back to 10.
+- [ ] **Last spot taken during checkout.** Set `test-tour` capacity to 2 in `/admin/tours`. Use two browsers that are both signed in to `/admin`. In each, pick the same date and time with 2 guests and pay. Pick a slot with no active test Bookings in `/admin/bookings`, or the first payment gets refunded too. The first gets a Booking. The second gets an automatic refund, and both that Booker and Operators get a refund email. Set capacity back to 10.
 - [ ] **Abandoned checkout.** Start a payment, close the browser, and wait 30 minutes. In the Convex dashboard, that Checkout Attempt shows `expired`, and no Booking exists.
 - [ ] **One real tour, not the test tour.** Go through a real tour up to the PayPal window to confirm its price and times are right. Only pay if you're happy to lose PayPal's fee on the refund.
 
 ## 8. Health checks while testing
 
-- [ ] `fly logs` shows no errors during the runs above. `email.send_failed`, `checkout.completion_failed`, or `refund.record_failed` each need a look.
+- [ ] `fly logs` shows no errors during the runs above. Most are JSON lines with `"level":"error"`. Operator sign-in problems and crashes print plain error text instead. Common events are `email.failed`, `checkout.capture_failed`, `checkout.completion_failed`, `refund.failed`, `refund.record_failed`, and `paypal.webhook_failed`.
 - [ ] The browser console on the tour page shows no blocked-script (CSP) errors.
-- [ ] Every PayPal webhook delivery in the dashboard shows 200.
+- [ ] Every PayPal webhook delivery in the dashboard ends with a 200. A refund event can get a 503 first while the app saves the refund. PayPal retries it.
 
 ## Clean up
 
