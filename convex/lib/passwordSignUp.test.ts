@@ -1,7 +1,7 @@
 import { Password } from '@convex-dev/auth/providers/Password';
 import { describe, expect, it, vi } from 'vitest';
 
-import { blockSignUpForExistingAccounts } from './passwordSignUp';
+import { ACCOUNT_EXISTS, blockSignUpForExistingAccounts } from './passwordSignUp';
 
 type Authorize = (params: Record<string, unknown>, ctx: never) => Promise<unknown>;
 
@@ -23,7 +23,7 @@ describe('blockSignUpForExistingAccounts', () => {
 
     await expect(
       authorize({ flow: 'signUp', email: ' OPS@example.com ', password: 'guess' }, {} as never),
-    ).rejects.toThrow('Account already exists');
+    ).rejects.toThrow(ACCOUNT_EXISTS);
     expect(exists).toHaveBeenCalledWith({}, 'ops@example.com');
     expect(libraryAuthorize).not.toHaveBeenCalled();
   });

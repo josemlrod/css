@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ConvexError } from 'convex/values';
 import { Form, Link, redirect, useNavigation } from 'react-router';
 import { z } from 'zod';
 
@@ -9,7 +10,7 @@ import {
   outlineButtonClass,
   primaryButtonClass,
 } from '~/components/admin/primitives';
-import { convexAuthAction, convexQuery } from '~/lib/convex.server';
+import { convexAuthAction } from '~/lib/convex.server';
 import {
   getOperatorReturnPath,
   getOperatorSession,
@@ -19,6 +20,7 @@ import {
 import { cn } from '~/lib/utils';
 
 import { api } from '../../../convex/_generated/api';
+import { ACCOUNT_EXISTS } from '../../../convex/lib/passwordSignUp';
 import type { Route } from './+types/login';
 
 type Mode = 'sign-in' | 'sign-up' | 'link';
@@ -39,12 +41,13 @@ export async function loader({ request }: Route.LoaderArgs) {
 
   if (operator) throw redirect(redirectTo);
 
-  // `code` is set when the Operator opens a magic link.
   return { code: searchParams.get('code'), redirectTo };
 }
 
-function signIn(provider: string | undefined, params: Record<string, string>) {
-  return convexAuthAction(api.auth.signIn, { provider, params });
+async function signIn(provider: string | undefined, params: Record<string, string>) {
+  const { tokens } = await convexAuthAction(api.auth.signIn, { provider, params });
+
+  return { tokens: tokens ?? null, codeSent: !tokens };
 }
 
 async function startSession(tokens: OperatorTokens, redirectTo: string) {
@@ -101,24 +104,18 @@ export async function action({ request }: Route.ActionArgs) {
     if (password.length < 8)
       return { mode: 'sign-up' as const, error: 'Use a password with at least 8 characters.' };
 
-    const result = await signIn('password', { flow: 'signUp', email, password, name }).catch(
-      () => null,
-    );
-
-    if (!result) {
-      const exists = await convexQuery(api.operators.hasPasswordAccount, { email }).catch(
-        () => false,
-      );
-
+    try {
+      await signIn('password', { flow: 'signUp', email, password, name });
+    } catch (error) {
       return {
         mode: 'sign-up' as const,
-        error: exists
-          ? 'An account already exists for this email. Sign in instead.'
-          : "Couldn't create that account. Only emails on the operator list can sign up.",
+        error:
+          error instanceof ConvexError && error.data === ACCOUNT_EXISTS
+            ? 'An account already exists for this email. Sign in instead.'
+            : "Couldn't create that account. Only emails on the operator list can sign up.",
       };
     }
 
-    // A new password account gets a session only after its email code is entered.
     return { step: 'code' as const, email };
   }
 
@@ -127,8 +124,7 @@ export async function action({ request }: Route.ActionArgs) {
   );
 
   if (result?.tokens) return startSession(result.tokens, redirectTo);
-  // Accounts that never confirmed their email get a fresh code instead of a session.
-  if (result) return { step: 'code' as const, email };
+  if (result?.codeSent) return { step: 'code' as const, email };
 
   return { mode: 'sign-in' as const, error: "That email and password don't match an operator account." };
 }

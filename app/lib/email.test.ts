@@ -11,7 +11,6 @@ import type { Booking, BookingId, CheckoutAttempt, CheckoutAttemptId, Tour, Tour
 
 const { sendMock, batchMock } = vi.hoisted(() => {
   const sendMock = vi.fn();
-  // Resend's permissive batch: each email is sent on its own, and failures come back by index.
   const batchMock = vi.fn(async (emails: object[], _options?: object) => {
     const results = await Promise.all(emails.map((email) => sendMock(email)));
     return {

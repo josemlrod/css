@@ -164,7 +164,6 @@ function policyHtml({ title, blocks }: Policy) {
 
 const contactHeading = 'Questions? Contact Cinematic Sites of Savannah';
 
-// Every Booker email ends with the policy it carries, if any, then how to reach the business.
 function bookerFooterText(policy?: Policy) {
   return `${policy ? `\n\n${policyText(policy)}` : ''}
 
@@ -202,7 +201,6 @@ Cinematic Sites of Savannah Team
 Manage or cancel booking: ${booking.cancelUrl}${bookerFooterText(RESCHEDULING_POLICY)}`;
 }
 
-// The branded frame every Booker email shares: logo header, white card, orange closing bar.
 function bookerEmailHtml(title: string, content: string) {
   const escapedTitle = escapeHtml(title);
 
@@ -245,7 +243,6 @@ function bookerEmailHtml(title: string, content: string) {
 </html>`;
 }
 
-// The heading, greeting, and message that open every Booker email.
 function bookerIntroHtml(heading: string, greeting: string, message: string) {
   return `<h1 style="margin:0;color:#123449;font-size:30px;line-height:1.15;font-weight:700;">
                   ${escapeHtml(heading)}
@@ -258,20 +255,21 @@ function bookerIntroHtml(heading: string, greeting: string, message: string) {
                 </p>`;
 }
 
-// The tour name over its details. The last row is the amount, shown larger.
-function tourDetailsHtml(tourName: string, rows: [label: string, value: string][]) {
-  const cells = rows
-    .map(([label, value], index) => {
-      const last = index === rows.length - 1;
-      const border = last ? '' : 'border-bottom:1px solid #e5e5e5;';
-      const valueStyle = last ? 'font-size:20px;font-weight:700;' : 'font-weight:600;font-size:14px;';
-
-      return `<tr>
+function tourDetailsHtml(
+  tourName: string,
+  rows: [label: string, value: string][],
+  amount: [label: string, value: string],
+) {
+  const row = ([label, value]: [string, string], border: string, valueStyle: string) => `<tr>
                     <td style="padding:16px;${border}color:#737373;font-size:14px;">${escapeHtml(label)}</td>
                     <td align="right" style="padding:16px;${border}${valueStyle}color:#171717;">${escapeHtml(value)}</td>
                   </tr>`;
-    })
-    .join('\n                  ');
+  const cells = [
+    ...rows.map((detail) =>
+      row(detail, 'border-bottom:1px solid #e5e5e5;', 'font-weight:600;font-size:14px;'),
+    ),
+    row(amount, '', 'font-size:20px;font-weight:700;'),
+  ].join('\n                  ');
 
   return `<h2 style="margin:0 0 16px;font-size:18px;line-height:1.3;color:#171717;">
                   ${escapeHtml(tourName)}
@@ -304,8 +302,7 @@ function newBookingHtml(booking: NewBookingCommunication) {
                   ...(booking.guestNames.length
                     ? [['Joining you', booking.guestNames.join(', ')] as [string, string]]
                     : []),
-                  ['Total', currency.format(booking.total)],
-                ])}
+                ], ['Total', currency.format(booking.total)])}
 
                 <div style="margin-top:18px;padding:18px;border-radius:8px;background:#b7d1dc;border:1px solid #a8c5d1;">
                   <p style="margin:0 0 6px;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:#123449;">
@@ -341,7 +338,6 @@ function newBookingEmail(booking: NewBookingCommunication) {
   };
 }
 
-// Refund and cancellation notices: what happened, then the tour and the amount refunded.
 function refundNoticeEmail(
   booking: Communication,
   { subject, heading, message, policy }: {
@@ -369,9 +365,9 @@ Refund amount: ${currency.format(booking.total)}${bookerFooterText(policy)}`,
       fullSubject,
       `${bookerIntroHtml(heading, greeting, message)}
 
-                ${tourDetailsHtml(booking.tourName, [
-                  ...whenRows(booking),
-                  ['Refund amount', currency.format(booking.total)],
+                ${tourDetailsHtml(booking.tourName, whenRows(booking), [
+                  'Refund amount',
+                  currency.format(booking.total),
                 ])}
                 ${bookerFooterHtml(policy)}`,
     ),
@@ -621,9 +617,6 @@ async function notifyOperator(
   }
 }
 
-// The recipients Operators manage at /admin/notifications. While that list is empty, or
-// Convex can't be reached, OPERATOR_EMAIL gets the email. With OPERATOR_EMAIL unset too,
-// notifyOperator only logs.
 async function operatorRecipients(type: string, record: EmailRecord) {
   try {
     const recipients = await convexQuery(api.operatorRecipients.listOperatorRecipients, {});

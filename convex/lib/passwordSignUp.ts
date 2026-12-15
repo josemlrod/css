@@ -1,9 +1,12 @@
 import type { ConvexCredentialsUserConfig } from '@convex-dev/auth/providers/ConvexCredentials';
 import type { ConvexCredentialsConfig } from '@convex-dev/auth/server';
 import type { GenericDataModel } from 'convex/server';
+import { ConvexError } from 'convex/values';
 
 type Authorize<DataModel extends GenericDataModel> =
   ConvexCredentialsUserConfig<DataModel>['authorize'];
+
+export const ACCOUNT_EXISTS = 'AccountExists';
 
 // Convex Auth's `signUp` flow checks the password of an account that already exists and
 // signs in on a match. Before 0.0.99 it skipped the failed-attempt limit its `signIn` flow
@@ -29,7 +32,7 @@ export function blockSignUpForExistingAccounts<DataModel extends GenericDataMode
     if (params.flow === 'signUp') {
       const email = String(params.email ?? '').trim().toLowerCase();
 
-      if (await accountExists(ctx, email)) throw new Error('Account already exists');
+      if (await accountExists(ctx, email)) throw new ConvexError(ACCOUNT_EXISTS);
     }
 
     return authorize(params, ctx);

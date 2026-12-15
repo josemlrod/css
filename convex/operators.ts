@@ -26,13 +26,6 @@ export const getSignedInOperator = serverQuery({
   },
 });
 
-// Whether this email already has a password account, so a repeat sign-up can say
-// "sign in instead". Convex hides thrown error messages in production, so the app asks.
-export const hasPasswordAccount = serverQuery({
-  args: { email: v.string() },
-  handler: (ctx, { email }) => passwordAccountExists(ctx, email),
-});
-
 export const hasPasswordAccountInternal = internalQuery({
   args: { email: v.string() },
   handler: (ctx, { email }) => passwordAccountExists(ctx, email),

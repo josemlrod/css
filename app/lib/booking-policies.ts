@@ -1,5 +1,3 @@
-// The business's policies, as shown to Bookers. Each block has an optional heading, then
-// paragraphs and/or labeled items.
 export type PolicyBlock = {
   heading?: string;
   paragraphs?: string[];

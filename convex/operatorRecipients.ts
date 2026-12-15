@@ -2,7 +2,6 @@ import { v } from 'convex/values';
 
 import { serverMutation, serverQuery } from './lib/serverFunctions';
 
-// The app sends every Operator email in one Resend batch, which takes at most 100 emails.
 export const MAX_OPERATOR_RECIPIENTS = 20;
 
 function normalize(email: string) {
@@ -17,8 +16,6 @@ export const listOperatorRecipients = serverQuery({
   },
 });
 
-// An add to an empty list also inserts `fallbackEmail` (the app's OPERATOR_EMAIL). While the list is
-// empty that address gets every Operator email, so it keeps getting them after the add.
 export const addOperatorRecipient = serverMutation({
   args: { email: v.string(), fallbackEmail: v.optional(v.string()) },
   handler: async (ctx, args) => {
