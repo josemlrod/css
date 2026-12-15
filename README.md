@@ -10,6 +10,7 @@ A tour booking app for Savannah, GA walking tours. Bookers select a tour, pay vi
 | Styling | Tailwind CSS v4, shadcn/ui (Base UI) |
 | Animations | Motion |
 | Backend / DB | Convex |
+| Operator auth | Convex Auth (password or magic link) |
 | Payments | PayPal Orders v2, JS SDK v6 buttons, webhooks, refunds |
 | Email | Resend |
 | Validation | Zod v4 |
@@ -18,14 +19,17 @@ A tour booking app for Savannah, GA walking tours. Bookers select a tour, pay vi
 
 ## Built Features
 
-- **4-step booking wizard**: date/time picker, guest count, Booker details, and PayPal or guest card buttons on the confirm step
+- **4-step booking wizard**: date/time picker, guest count, Booker details with optional guest names, and PayPal or guest card buttons on the confirm step. Past start times, closed dates, and dates more than 90 days out can't be booked
 - **PayPal checkout integration**: Orders v2 creation, server-side capture, and amount verification
 - **PayPal webhook handling** — `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.DENIED`, `CHECKOUT.PAYMENT-APPROVAL.REVERSED`, `PAYMENT.CAPTURE.REFUNDED`, and `PAYMENT.REFUND.FAILED`; idempotent completion and refund handling
 - **Booking management** — private no-login access via hashed tokens, self-cancel up to 24h before tour
 - **Refund processing**: PayPal refund on cancellation, with email notification on success or failure
 - **Booking Communication** — transactional emails via Resend (booking confirmed, refund issued, cancellation failed)
-- **Convex persistence** — `tours`, `checkoutAttempts` (marked `expired` after 30 minutes, not deleted), `bookings` tables with full CRUD + queries
+- **Convex persistence**: `tours`, `checkoutAttempts` (marked `expired` after 30 minutes, not deleted), `bookings`, `operatorRecipients`, and the Convex Auth tables. Every query and mutation the app defines requires `CONVEX_SERVER_SECRET`, so only the app server can call them
 - **Operator sign-in** — `/admin` requires a Convex Auth session (password or magic link); only allowlisted emails can sign up
+- **Operator console**: a Bookings list with recent activity, and a Booking page to cancel, retry a refund, or mark a refund done. Operators also edit tour price, capacity, start times, and meeting point, close dates, and manage Operator email recipients
+- **Operator notifications**: emails to each Operator email recipient for new Bookings, Booker cancellations, capacity refunds, and refund failures
+- **Security headers**: root middleware sets CSP `frame-ancestors`, HSTS, and related headers, and marks manage, checkout, admin, and PayPal pages `no-store` and `noindex`
 - **Design parity** — fonts, color palette, and header/footer matching the marketing site
 
 ## Getting Started

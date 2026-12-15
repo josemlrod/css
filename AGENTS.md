@@ -26,7 +26,7 @@ Use this workflow when assigned one or more GitHub issues.
 - Prefer existing patterns.
 - Avoid speculative refactors.
 - Preserve domain language from `CONTEXT.md`: Booker, Booking, Booking Communication.
-- Before changing the core tour booking flow, read `docs/tour-booking-flow.html`. If your code changes Checkout Attempt, Booking, Stripe Checkout, webhook, refund, cancellation, capacity-race, or Booking Communication behavior, update that HTML doc in the same change.
+- Before changing the core tour booking flow, read `docs/tour-booking-flow.html`. If your code changes Checkout Attempt, Booking, PayPal checkout, webhook, refund, cancellation, capacity-race, or Booking Communication behavior, update that HTML doc in the same change.
 - If new behavior needs cross-workstream dependency, isolate behind a small seam or note the blocker.
 - When adding unit tests ensure we're maximizing the lines of code covered with as little lines of test code as possible. We should only be writing tests for dynamic branches of code, all static code does not need a unit test.
 
@@ -35,7 +35,7 @@ Use this workflow when assigned one or more GitHub issues.
 Use Bun for checks when available:
 
 - `bun run typecheck`
-- `bun test` if tests exist or the issue adds tests
+- `bun run test` (Vitest; plain `bun test` runs Bun's own runner, which fails these tests) if tests exist or the issue adds tests
 - `bun run build` if route, server, config, or deployment behavior changes
 
 If a check cannot run, document the exact reason in the PR.
@@ -80,7 +80,7 @@ Required structure:
 ## Verification
 
 - `bun run typecheck` - pass
-- `bun test` - pass
+- `bun run test` - pass
 
 ## Risks or Assumptions
 
