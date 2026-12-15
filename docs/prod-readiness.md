@@ -166,18 +166,19 @@ Tracked in #79.
 
 - [ ] Create a production Convex deployment, separate from dev. Seed the real tours there after item 2 lands.
 - [ ] Set the server secret from item 1 in the production Convex environment and in Fly secrets.
-- [ ] Set up a live PayPal app:
+- [x] Set up a live PayPal app:
   - live `PAYPAL_CLIENT_ID` and `PAYPAL_CLIENT_SECRET` in Fly secrets
   - `PAYPAL_ENV=live` in Fly secrets
   - `VITE_PAYPAL_CLIENT_ID` and `VITE_PAYPAL_ENV=live` as GitHub repo variables (baked in at build time)
-- [ ] Register a live PayPal webhook at `https://booking.cinematicsitesofsavannah.com/paypal/webhook` for these events:
+- [x] Register a live PayPal webhook at `https://booking.cinematicsitesofsavannah.com/paypal/webhook` for these events:
   - `PAYMENT.CAPTURE.COMPLETED`
   - `PAYMENT.CAPTURE.DENIED`
-  - `CHECKOUT.PAYMENT-APPROVAL.REVERSED`
+  - `PAYMENT.CAPTURE.DECLINED`
   - `PAYMENT.CAPTURE.REFUNDED`
   - `PAYMENT.REFUND.FAILED`
 
-  Then set `PAYPAL_WEBHOOK_ID` in Fly secrets. While it is unset, every webhook delivery returns 400.
+  PayPal doesn't offer `CHECKOUT.PAYMENT-APPROVAL.REVERSED` to the live app, so a reversed approval's Checkout Attempt expires at its 30-minute deadline instead.
+- [x] Set `PAYPAL_WEBHOOK_ID` in Fly secrets to that webhook's ID. While it is unset, every webhook delivery returns 400.
 - [x] Choose the final domain: `booking.cinematicsitesofsavannah.com`. Its Fly certificate is issued. `APP_ORIGIN` goes into PayPal return URLs and into manage links in sent emails, so changing it later breaks old links.
 - [x] Add the final domain to `allowedActionOrigins` in `react-router.config.ts` before pointing it at the app. Without it, every form post from that domain returns 400, so Bookers can't check out or cancel and Operators can't sign in. `booking.cinematicsitesofsavannah.com` and the Fly hostname are both listed. Any other domain needs adding the same way.
 - [ ] Set `VITE_CONVEX_URL` to the production deployment in GitHub repo variables.
