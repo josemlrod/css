@@ -1,4 +1,12 @@
-import { Link } from 'react-router';
+import { Link, redirect } from 'react-router';
+
+import { TOURS_URL } from '~/lib/contact';
+
+export function loader() {
+  if (!import.meta.env.DEV) throw redirect(TOURS_URL);
+
+  return null;
+}
 
 export default function Home() {
   return (

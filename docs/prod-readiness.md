@@ -151,12 +151,12 @@ Shipped: support email, phone, and the WordPress tours URL live in `app/lib/cont
 - [ ] **Check capacity before payment (#69).** Capacity is only checked after capture in `completeCheckoutAttempt` (`convex/checkoutAttempts.ts`). A full slot keeps taking payments and refunding them, and PayPal keeps its fixed fee on refunds. Add a capacity check in the `tour-booking.tsx` action before creating the PayPal order. Showing "full" on time buttons is a nice extra.
 - [x] **Add Convex indexes (#68).** Every lookup in `convex/checkoutAttempts.ts` uses `.filter()`, which scans the whole table inside a mutation, so concurrent bookings conflict and retry. Add indexes for `paypalOrderId`, `checkoutAttemptId`, `paypalRefundId`, and tour + date + time. The `slug` index ships with #60.
 - [ ] **Return 404 for bad tour IDs (#70).** A malformed ID fails Convex argument validation, and `getTourById` in `app/lib/tours.ts` rethrows it as a 500. The action reads `tour.startTimes` while `tour` can be null (`tour-booking.tsx`, around line 122).
-- [ ] **Better error page (#71).** `ErrorBoundary` in `app/root.tsx` has no styling, no link back to the main site, and no contact details.
-- [ ] **Redirect `/` in production (#72).** `app/routes/home.tsx` still shows the demo link. The manage page also redirects bad tokens to `/`. Send `/` to the WordPress tours page.
+- [x] **Better error page (#71).** `ErrorBoundary` in `app/root.tsx` now links to the tours page and shows the support email and phone. Unknown URLs render it too.
+- [x] **Redirect `/` in production (#72).** `/` redirects to the WordPress tours page outside development, so a manage link with a bad token ends up there too.
 - [x] **Gate CI (#73).** `.github/workflows/fly-deploy.yml` deploys every push to `main` without running `bun run typecheck` or `bun run test`. It never deploys Convex functions, so the app and backend can drift apart. Add both checks and a `npx convex deploy` step with `CONVEX_DEPLOY_KEY`.
 - [ ] **Handle refunds made in the PayPal dashboard (#74).** If the operator refunds from PayPal, for example for a weather cancellation, the Booking stays active. The webhook returns 503 for unknown refund IDs (`PAYMENT.CAPTURE.REFUNDED` in `app/routes/paypal-webhook.ts`), so PayPal retries for days. Return 200 for unknown refunds, and write down the manual process: refund in PayPal, then set `cancelled` in the Convex dashboard.
-- [ ] **Cap name length (#75).** Add `.max(100)` to `bookerName` in `app/lib/booking-validation.ts`.
-- [ ] **Success page copy (#76).** In `app/routes/checkout-success.tsx`, tell paid Bookers their manage link is in their email. The pending state never refreshes. Add a manual refresh or a short poll.
+- [x] **Cap name length (#75).** Booker and guest names are capped at 100 characters and can't contain line breaks.
+- [x] **Success page copy (#76).** Paid Bookers are told the manage link is in their email, and a pending payment re-checks every 5 seconds for 2 minutes.
 - [ ] **Avoid cold starts (#77).** `fly.toml` has `min_machines_running = 0`, so the first click from WordPress waits on a machine boot. Setting it to 1 costs a few dollars a month.
 - [ ] **Error tracking, optional (#78).** Errors only go to Fly logs. A free Sentry project takes about 10 minutes to set up.
 
@@ -179,6 +179,7 @@ Tracked in #79.
 
   Then set `PAYPAL_WEBHOOK_ID`.
 - [ ] Choose the final domain before launch, for example `book.cinematicsitesofsavannah.com`. `APP_ORIGIN` goes into PayPal return URLs and into manage links in sent emails, so changing it later breaks old links.
+- [ ] Add the final domain to `allowedActionOrigins` in `react-router.config.ts` before pointing it at the app. Without it, every form post from that domain returns 400, so Bookers can't check out or cancel and Operators can't sign in.
 - [ ] Set `VITE_CONVEX_URL` to the production deployment in GitHub repo variables.
 - [ ] Generate a production deploy key in the Convex dashboard (production deployment, then Settings, then Deploy Keys) and add it as the `CONVEX_DEPLOY_KEY` GitHub repository secret. Without it, every deploy from `main` fails at the Convex step (#73).
 - [ ] Generate `CONVEX_SERVER_SECRET` and set the same value on the production Convex deployment (`npx convex env set CONVEX_SERVER_SECRET <value> --prod`) and in Fly secrets.

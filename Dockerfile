@@ -20,9 +20,10 @@ COPY --from=development-dependencies-env /app/node_modules /app/node_modules
 WORKDIR /app
 RUN bun run build
 
-FROM node:20-alpine
+FROM node:24-alpine
 COPY ./package.json bun.lock /app/
 COPY --from=production-dependencies-env /app/node_modules /app/node_modules
 COPY --from=build-env /app/build /app/build
 WORKDIR /app
+USER node
 CMD ["node", "./node_modules/.bin/react-router-serve", "./build/server/index.js"]

@@ -141,16 +141,12 @@ describe('login action', () => {
     ).toEqual({ step: 'code', email: 'ops@example.com' });
   });
 
-  it('signs in when sign-up hits an existing account with the right password', async () => {
+  it('never starts a session from sign-up, even if Convex returns tokens', async () => {
     authAction.mockResolvedValueOnce({ tokens: { token: jwt(3600), refreshToken: 'r' } });
-    const response = (await login({
-      intent: 'sign-up',
-      name: 'Ana',
-      email: 'ops@example.com',
-      password: 'supersecret',
-    })) as Response;
 
-    expect(response.headers.get('Location')).toBe('/admin');
+    expect(
+      await login({ intent: 'sign-up', name: 'Ana', email: 'ops@example.com', password: 'supersecret' }),
+    ).toEqual({ step: 'code', email: 'ops@example.com' });
   });
 
   it('rejects bad input and failed sign-ins without saying why', async () => {

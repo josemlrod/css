@@ -173,4 +173,38 @@ describe('PayPal capture action', () => {
       error: { message: 'PayPal unavailable' },
     });
   });
+
+  it('sends the Booker to the status page when completion fails after PayPal took the payment', async () => {
+    capturePayPalOrderMock.mockResolvedValueOnce({
+      id: 'CAPTURE123',
+      status: 'COMPLETED',
+      amount: { value: '158.00', currency_code: 'USD' },
+    } as never);
+    completeCaptureMock.mockRejectedValueOnce(new Error('Convex unavailable'));
+    const consoleErrorMock = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+
+    const response = await action(actionArgs(captureRequest()));
+
+    expect(response).toMatchObject({ data: { ok: true, status: 'pending' } });
+    expect(JSON.parse(consoleErrorMock.mock.calls.at(-1)![0])).toMatchObject({
+      event: 'checkout.completion_failed',
+      paypalCaptureId: 'CAPTURE123',
+    });
+  });
+
+  it('keeps the payment error when completion fails for a capture PayPal declined', async () => {
+    capturePayPalOrderMock.mockResolvedValueOnce({
+      id: 'CAPTURE123',
+      status: 'DECLINED',
+      amount: { value: '158.00', currency_code: 'USD' },
+    } as never);
+    completeCaptureMock.mockRejectedValueOnce(new Error('Convex unavailable'));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const response = await action(actionArgs(captureRequest()));
+
+    expect(response).toMatchObject({ data: { ok: false }, init: { status: 500 } });
+  });
 });

@@ -22,6 +22,7 @@ import { logError, logEvent } from '~/lib/log';
 import { isTourReady } from '~/lib/operator';
 import { createPayPalOrder } from '~/lib/paypal';
 import type { CheckoutAttemptId, Tour as TourType } from '~/lib/types';
+import { roundToCents } from '~/lib/utils';
 
 export const middleware: Route.MiddlewareFunction[] = [loadOperator];
 
@@ -160,6 +161,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     );
   }
 
+  const total = roundToCents(guests * tour.price);
   let checkoutAttemptId: CheckoutAttemptId | undefined;
 
   try {
@@ -172,7 +174,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
       guestNames,
       tourId: tour._id,
       unitPrice: tour.price,
-      total: guests * tour.price,
+      total,
       currency: 'usd',
     });
     const { accessToken } = checkoutAttempt;
@@ -186,7 +188,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
       date,
       time,
       guests,
-      total: guests * tour.price,
+      total,
       bookerEmail,
     });
 
@@ -201,7 +203,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
       ...selection,
       checkoutAttemptId,
       paypalOrderId: order.id,
-      total: guests * tour.price,
+      total,
     });
 
     return data({

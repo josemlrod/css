@@ -2,7 +2,7 @@ import { redirect } from 'react-router';
 
 import { convexAuthAction } from '~/lib/convex.server';
 import {
-  readOperatorTokens,
+  getOperatorSession,
   serializeOperatorSession,
 } from '~/lib/operator-session.server';
 
@@ -14,9 +14,13 @@ export function loader() {
 }
 
 export async function action({ request }: Route.ActionArgs) {
-  const tokens = await readOperatorTokens(request);
+  const { tokens } = await getOperatorSession(request);
 
-  if (tokens) await convexAuthAction(api.auth.signOut, {}, tokens.token).catch(() => {});
+  if (tokens) {
+    await convexAuthAction(api.auth.signOut, {}, tokens.token).catch((error) =>
+      console.error('Could not end the Operator session in Convex', error),
+    );
+  }
 
   return redirect('/admin/login', {
     headers: { 'Set-Cookie': await serializeOperatorSession(null) },

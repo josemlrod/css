@@ -5,6 +5,7 @@ import type { Id } from './_generated/dataModel';
 import { internalMutation } from './_generated/server';
 import { getBookingTotal } from './lib/bookings';
 import { serverMutation, serverQuery } from './lib/serverFunctions';
+import { getByUrlId } from './lib/urlIds';
 
 const paymentStatus = v.union(
   v.literal('pending'),
@@ -17,16 +18,14 @@ const paymentStatus = v.union(
 );
 
 export const getCheckoutAttemptById = serverQuery({
-  args: { checkoutAttemptId: v.id('checkoutAttempts') },
-  handler: async (ctx, { checkoutAttemptId }) => {
-    return await ctx.db.get(checkoutAttemptId);
-  },
+  args: { checkoutAttemptId: v.string() },
+  handler: (ctx, { checkoutAttemptId }) => getByUrlId(ctx, 'checkoutAttempts', checkoutAttemptId),
 });
 
 export const getCheckoutAttemptWithTour = serverQuery({
-  args: { checkoutAttemptId: v.id('checkoutAttempts') },
+  args: { checkoutAttemptId: v.string() },
   handler: async (ctx, { checkoutAttemptId }) => {
-    const checkoutAttempt = await ctx.db.get(checkoutAttemptId);
+    const checkoutAttempt = await getByUrlId(ctx, 'checkoutAttempts', checkoutAttemptId);
     if (!checkoutAttempt) return null;
 
     const tour = await ctx.db.get(checkoutAttempt.tourId);

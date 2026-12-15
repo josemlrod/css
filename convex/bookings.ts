@@ -3,15 +3,16 @@ import { v } from 'convex/values';
 import type { Doc } from './_generated/dataModel';
 import { bookingRefundAttempt, getBookingTotal } from './lib/bookings';
 import { serverMutation, serverQuery } from './lib/serverFunctions';
+import { getByUrlId } from './lib/urlIds';
 
 function withoutAccessToken({ accessTokenHash: _, ...booking }: Doc<'bookings'>) {
   return booking;
 }
 
 export const getBookingWithTourForAccess = serverQuery({
-  args: { bookingId: v.id('bookings'), accessTokenHash: v.string() },
+  args: { bookingId: v.string(), accessTokenHash: v.string() },
   handler: async (ctx, { bookingId, accessTokenHash }) => {
-    const booking = await ctx.db.get('bookings', bookingId);
+    const booking = await getByUrlId(ctx, 'bookings', bookingId);
 
     if (!booking || booking.accessTokenHash !== accessTokenHash) return null;
 

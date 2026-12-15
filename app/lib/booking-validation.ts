@@ -26,13 +26,18 @@ export const BookingDetailsValidation = z.object({
   guests: z.number().int().min(1),
 });
 
+const NO_LINE_BREAKS = /^[^\r\n]*$/;
+
+const personName = z.string().trim().min(1).max(100).regex(NO_LINE_BREAKS);
+
 export const BookerValidation = z.object({
-  bookerName: z.string().trim().min(1),
-  bookerEmail: z.string().trim().email(),
+  bookerName: personName,
+  bookerEmail: z.string().trim().max(254).email(),
   guestNames: z
     .array(z.string())
+    .max(100)
     .transform((names) => names.map((name) => name.trim()).filter(Boolean))
-    .pipe(z.array(z.string().min(1).max(100)))
+    .pipe(z.array(personName))
     .default([]),
 });
 
