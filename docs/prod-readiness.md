@@ -179,7 +179,7 @@ Tracked in #79.
 
   Then set `PAYPAL_WEBHOOK_ID`.
 - [ ] Choose the final domain before launch, for example `book.cinematicsitesofsavannah.com`. `APP_ORIGIN` goes into PayPal return URLs and into manage links in sent emails, so changing it later breaks old links.
-- [ ] Add the final domain to `allowedActionOrigins` in `react-router.config.ts` before pointing it at the app. Without it, every form post from that domain returns 400, so Bookers can't check out or cancel and Operators can't sign in.
+- [x] Add the final domain to `allowedActionOrigins` in `react-router.config.ts` before pointing it at the app. Without it, every form post from that domain returns 400, so Bookers can't check out or cancel and Operators can't sign in. `booking.cinematicsitesofsavannah.com` and the Fly hostname are both listed. Any other domain needs adding the same way.
 - [ ] Set `VITE_CONVEX_URL` to the production deployment in GitHub repo variables.
 - [ ] Generate a production deploy key in the Convex dashboard (production deployment, then Settings, then Deploy Keys) and add it as the `CONVEX_DEPLOY_KEY` GitHub repository secret. Without it, every deploy from `main` fails at the Convex step (#73).
 - [ ] Generate `CONVEX_SERVER_SECRET` and set the same value on the production Convex deployment (`npx convex env set CONVEX_SERVER_SECRET <value> --prod`) and in Fly secrets.
