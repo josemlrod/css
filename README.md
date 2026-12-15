@@ -10,6 +10,7 @@ A tour booking app for Savannah, GA walking tours. Bookers select a tour, pay vi
 | Styling | Tailwind CSS v4, shadcn/ui (Base UI) |
 | Animations | Motion |
 | Backend / DB | Convex |
+| Operator auth | Convex Auth (password or magic link) |
 | Payments | PayPal Orders v2, JS SDK v6 buttons, webhooks, refunds |
 | Email | Resend |
 | Validation | Zod v4 |
@@ -18,14 +19,17 @@ A tour booking app for Savannah, GA walking tours. Bookers select a tour, pay vi
 
 ## Built Features
 
-- **4-step booking wizard**: date/time picker, guest count, Booker details, and PayPal or guest card buttons on the confirm step
+- **4-step booking wizard**: date/time picker, guest count, Booker details with optional guest names, and PayPal or guest card buttons on the confirm step. Past start times, closed dates, and dates more than 90 days out can't be booked
 - **PayPal checkout integration**: Orders v2 creation, server-side capture, and amount verification
 - **PayPal webhook handling** — `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.DENIED`, `CHECKOUT.PAYMENT-APPROVAL.REVERSED`, `PAYMENT.CAPTURE.REFUNDED`, and `PAYMENT.REFUND.FAILED`; idempotent completion and refund handling
 - **Booking management** — private no-login access via hashed tokens, self-cancel up to 24h before tour
 - **Refund processing**: PayPal refund on cancellation, with email notification on success or failure
 - **Booking Communication** — transactional emails via Resend (booking confirmed, refund issued, cancellation failed)
-- **Convex persistence** — `tours`, `checkoutAttempts` (marked `expired` after 30 minutes, not deleted), `bookings` tables with full CRUD + queries
+- **Convex persistence**: `tours`, `checkoutAttempts` (marked `expired` after 30 minutes, not deleted), `bookings`, `operatorRecipients`, and the Convex Auth tables. Every public query and mutation in `convex/*.ts` goes through `serverQuery` or `serverMutation` and requires `CONVEX_SERVER_SECRET`, so only the app server can call them. The exceptions are Convex Auth's public functions in `convex/auth.ts` (`signIn`, `signOut`, `isAuthenticated`) and its HTTP routes in `convex/http.ts`
 - **Operator sign-in** — `/admin` requires a Convex Auth session (password or magic link); only allowlisted emails can sign up
+- **Operator console**: a Bookings list with recent activity, and a Booking page to cancel, retry a refund, or mark a refund done. Operators also edit tour price, capacity, start times, and meeting point, close dates, and manage Operator email recipients
+- **Operator notifications**: emails to each Operator email recipient for new Bookings, Booker cancellations, capacity refunds, and refund failures
+- **Security headers**: root middleware sets CSP `frame-ancestors`, HSTS, and related headers, and marks manage, checkout, admin, and PayPal pages `no-store` and `noindex`
 - **Design parity** — fonts, color palette, and header/footer matching the marketing site
 
 ## Getting Started
@@ -101,12 +105,13 @@ The server writes one JSON line per step of the Booker's journey (`app/lib/log.t
 | PayPal closed | `checkout.paypal_canceled` |
 | PayPal approved | `checkout.capture_requested`, then `checkout.captured` or `checkout.capture_rejected`/`checkout.capture_failed`. `checkout.completion_failed` means PayPal took the payment but the Booking wasn't saved, and the webhook retries it |
 | Booking | `booking.created`, or `checkout.finalized` for any other outcome (duplicate, capacity race), then `checkout.success_viewed` |
-| Webhooks | `paypal.webhook_received`, `refund.reconciled`, `paypal.webhook_failed` |
+| Checkout pages | `checkout.page_not_found` when the success or cancel page gets an unknown Checkout Attempt or a bad token |
+| Webhooks | `paypal.webhook_received`, `refund.reconciled`, `paypal.webhook_failed`. `paypal.webhook_rejected` means verification failed, often a wrong `PAYPAL_WEBHOOK_ID`. `paypal.webhook_ignored` (with `reason`) means the event lacked the fields the app needs |
 | Manage page | `manage.viewed` or `manage.rejected` |
 | Cancel | `cancellation.requested` (with the Booker's reason), then `cancellation.rejected` or a refund event |
 | Refund | `refund.requested`, `refund.failed`, or `refund.record_failed` (refunded in PayPal but not saved), with `requestedBy` (`booker` or `operator`) for a Booking or `reason: capacity_unavailable` for a Checkout Attempt |
 | Operator | `operator.marked_refunded` |
-| Email | `email.sent` or `email.failed` |
+| Email | `email.sent` or `email.failed`. `operator_recipients.failed` means Convex couldn't return the recipient list, so the email went to `OPERATOR_EMAIL` |
 
 These JSON lines never include access tokens, emails, or names. The request log that `react-router-serve` prints does include full URLs, so the `?token=` of manage and checkout links appears in Fly logs. Treat Fly log access as sensitive.
 

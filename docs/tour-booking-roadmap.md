@@ -9,6 +9,18 @@ This document extends `CONTEXT.md`. Use the same domain language when planning a
 
 This roadmap is the working planning space for features that are not ready to become GitHub issues yet. Once a feature has enough detail, it should be split into small, independently grabbable issues for agents to implement through the established branch, commit, and PR workflow.
 
+## Status (checked 2026-12-15)
+
+| Section | Status |
+|---|---|
+| 1. Post-payment change flow | V1 shipped: the manage page offers cancellation only. Self-service edits are not built. |
+| 2. Booking cancel flow | Shipped with PayPal refunds instead of Stripe. See `docs/tour-booking-flow.html`. |
+| 3. Admin dashboard | Mostly shipped as the operator console at `/admin`. The domain term is **Operator**, not Admin (see `CONTEXT.md`). Search and filters are built. Editing a Booking on behalf of a Booker is not. |
+| 4. Tour guide view | Not started. |
+| 5. Checkout flow | Shipped with PayPal Orders and captures under [ADR 0002](./adr/0002-paypal-orders-capture.md). |
+
+The sections below keep the original planning text, including Stripe details that no longer match the code. `docs/tour-booking-flow.html` and `docs/show-me-project-architecture.html` describe what the app does today.
+
 ## 1. Post-Payment Booking Change Flow
 
 Self-service edits are out of scope for the first paid checkout implementation. For v1, a **Booker** changes tour date, tour time, party size, or contact details by canceling the **Booking** before the cancellation cutoff and creating a new **Checkout Attempt**.
@@ -58,6 +70,8 @@ Self-service edits are out of scope for the first paid checkout implementation. 
 - Decide whether future changes should reuse cancellation plus new Checkout Attempt.
 
 ## 2. Booking Cancel Flow
+
+Shipped. PayPal handles refunds; read "Stripe" below as the original plan, and `PAYMENT.CAPTURE.REFUNDED` and `PAYMENT.REFUND.FAILED` webhooks as what replaced the Stripe refund webhooks.
 
 A **Booker** should be able to cancel an existing **Booking** if they can no longer attend the tour.
 
@@ -114,6 +128,8 @@ A **Booker** should be able to cancel an existing **Booking** if they can no lon
 - Handle Stripe refund webhook updates.
 
 ## 3. Admin Dashboard Route
+
+Mostly shipped as the operator console. Operators sign in with Convex Auth (password or magic link), limited to emails in `OPERATOR_ALLOWED_EMAILS`. The console has Upcoming, Needs attention, Canceled, and Past Booking views, Booking detail with cancel and refund actions, recent activity, tour settings, closed dates, and Operator email recipients. The Bookings list has search by Booker name, email, or Booking ID, and filters by tour and date. Editing a Booking on behalf of a Booker is not built. Operator cancels, refund retries, and mark-refunded write log lines. Tour settings, closed dates, and recipient changes are neither logged nor stored as an audit trail.
 
 Admins need a private route for monitoring and managing **Bookings** across tours.
 

@@ -1,7 +1,9 @@
 # Design Alignment Plan: Booking App ↔ cinematicsitesofsavannah.com
 
-Status: Proposed (awaiting implementation)
+Status: Implemented in commit `681ba25` ("Align booking app with marketing design"), 2026-06-12
 Date: 2026-06-12
+
+The "Current App State" section describes the app before that commit. Keep this plan as the record of the design tokens and decisions.
 
 ## Goal
 

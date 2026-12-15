@@ -1,8 +1,8 @@
 # Production readiness
 
-Work to finish before Bookers arrive from the WordPress site. Bookers click a hard-coded tour link on WordPress, land on `/tour/:tourId`, and book through the stepper.
+Work to finish before Bookers arrive from the WordPress site. Bookers click a hard-coded tour link on WordPress, land on `/tour/:slug`, and book through the stepper.
 
-Last reviewed: 2026-09-23. At that point `bun run typecheck` passed and `bun test` passed (69 tests).
+Last reviewed: 2026-12-15. At that point `bun run typecheck` passed and `bun run test` passed (176 tests).
 
 Line numbers drift as code changes. Each item also names the function or component so it can be found again.
 
@@ -152,7 +152,7 @@ Shipped: support email, phone, and the WordPress tours URL live in `app/lib/cont
 
 - [ ] **Check capacity before payment (#69).** Capacity is only checked after capture in `completeCheckoutAttempt` (`convex/checkoutAttempts.ts`). A full slot keeps taking payments and refunding them, and PayPal keeps its fixed fee on refunds. Add a capacity check in the `tour-booking.tsx` action before creating the PayPal order. Showing "full" on time buttons is a nice extra.
 - [x] **Add Convex indexes (#68).** Every lookup in `convex/checkoutAttempts.ts` uses `.filter()`, which scans the whole table inside a mutation, so concurrent bookings conflict and retry. Add indexes for `paypalOrderId`, `checkoutAttemptId`, `paypalRefundId`, and tour + date + time. The `slug` index ships with #60.
-- [ ] **Return 404 for bad tour IDs (#70).** A malformed ID fails Convex argument validation, and `getTourById` in `app/lib/tours.ts` rethrows it as a 500. The action reads `tour.startTimes` while `tour` can be null (`tour-booking.tsx`, around line 122).
+- [x] **Return 404 for unknown tours (#70).** Tours are looked up by slug now. The `tour-booking.tsx` loader and action both return 404 when no visible tour matches (`getVisibleTour`).
 - [x] **Better error page (#71).** `ErrorBoundary` in `app/root.tsx` now links to the tours page and shows the support email and phone. Unknown URLs render it too.
 - [x] **Redirect `/` in production (#72).** `/` redirects to the WordPress tours page outside development, so a manage link with a bad token ends up there too.
 - [x] **Gate CI (#73).** `.github/workflows/fly-deploy.yml` deploys every push to `main` without running `bun run typecheck` or `bun run test`. It never deploys Convex functions, so the app and backend can drift apart. Add both checks and a `npx convex deploy` step with `CONVEX_DEPLOY_KEY`.
@@ -199,7 +199,7 @@ Tracked in #79.
 
 - Rate limiting the booking action. Each submit creates a Convex row and a PayPal order. At low volume, watch the logs instead.
 - Durable, retryable Booking Communication (#54, #56).
-- Admin dashboard and tour guide view (roadmap items 3 and 4).
+- Tour guide view (roadmap item 4). The admin dashboard (item 3) shipped as the operator console at `/admin`.
 - Apple Pay and Google Pay (#50).
 - Holding seats during checkout. Two Bookers can still pay for the last spot, and the second one gets an automatic refund.
 - Access tokens in request logs. `react-router-serve` logs full URLs, including `?token=`. Low risk for now.

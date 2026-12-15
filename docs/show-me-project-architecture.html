@@ -226,9 +226,14 @@
         font-weight: 700;
       }
 
-      .services {
+      .services,
+      .actors {
         display: grid;
         gap: 12px;
+      }
+
+      .actors .node {
+        min-height: 0;
       }
 
       .service {
@@ -362,11 +367,11 @@
         box-shadow: none;
       }
 
-      .record:nth-child(2) {
+      .record:nth-child(3n + 2) {
         border-top-color: var(--coral);
       }
 
-      .record:nth-child(3) {
+      .record:nth-child(3n) {
         border-top-color: var(--navy);
       }
 
@@ -555,8 +560,9 @@
           <p class="eyebrow">Cinematic Sites of Savannah</p>
           <h1>How a tour becomes a Booking</h1>
           <p class="lede">
-            A server-rendered React application that collects a reservation, captures an approved PayPal Order,
-            and checks live capacity before creating a Booking.
+            A server-rendered React Router app on Fly.io. Bookers pick a tour and pay through PayPal. The server
+            captures the payment and checks live capacity in Convex before it creates a Booking. Operators sign in
+            to a console at <code>/admin</code> to run Bookings, tours, closed dates, and notification recipients.
           </p>
         </div>
         <aside class="thesis">
@@ -571,22 +577,36 @@
             <p class="section-label">01 / System map</p>
             <h2 id="system-title">One SSR app, three external services</h2>
           </div>
-          <p class="section-note">Route loaders and actions own server work. The client-side Convex provider is present but currently unused.</p>
+          <p class="section-note">
+            Route loaders and actions own all server work. Browsers never call Convex. The app server calls it over
+            HTTP with a shared secret.
+          </p>
         </div>
 
         <div class="system-map">
-          <article class="node">
-            <span class="node-number">A</span>
-            <h3>Booker</h3>
-            <p>Selects a Tour, enters party and contact details, pays, then manages the Booking through a private link.</p>
-          </article>
+          <div class="actors">
+            <article class="node">
+              <span class="node-number">A</span>
+              <h3>Booker</h3>
+              <p>Picks a tour, enters party and contact details, pays, then manages the Booking through a private link. No account.</p>
+            </article>
+            <article class="node">
+              <span class="node-number">O</span>
+              <h3>Operator</h3>
+              <p>Allowlisted staff. Signs in with a password or an emailed link, then works in the <code>/admin</code> console.</p>
+            </article>
+          </div>
 
           <div class="arrow" aria-hidden="true">&#8594;</div>
 
           <article class="node app">
             <span class="node-number">B</span>
             <h3>React Router SSR application</h3>
-            <p>React renders the UI. Loaders fetch records. Actions validate input and call service SDKs through server modules.</p>
+            <p>
+              React renders the UI. Loaders fetch records and actions validate input. Root middleware sets security
+              headers on every response. Admin middleware turns the Operator session cookie into a signed-in Operator
+              or a redirect to <code>/admin/login</code>.
+            </p>
             <code>app/root.tsx + app/routes/* + app/lib/*</code>
           </article>
 
@@ -595,21 +615,33 @@
           <div class="services">
             <article class="service">
               <h3>Convex</h3>
-              <p>Persists Tours, Checkout Attempts, and Bookings. Transactions protect capacity.</p>
+              <p>
+                Stores tours, Checkout Attempts, Bookings, Operator email recipients, and Operator accounts. Mutations
+                protect capacity, and the scheduler expires unpaid Checkout Attempts after 30 minutes. Convex Auth runs
+                Operator sign-in.
+              </p>
             </article>
             <article class="service paypal">
               <h3>PayPal</h3>
-              <p>Creates and captures Orders, signs payment events, and processes full refunds.</p>
+              <p>Creates and captures Orders, signs webhook events, and processes full refunds.</p>
             </article>
             <article class="service">
               <h3>Resend</h3>
-              <p>Sends confirmation, cancellation, and refund Booking Communication.</p>
+              <p>
+                The app sends Booking Communication and Operator notifications. Convex sends Operator sign-in links and
+                sign-up codes.
+              </p>
             </article>
           </div>
         </div>
 
         <div class="trust-boundary">
-          <p>Only server capture or refund responses and PayPal webhooks verified through the API can change payment state.</p>
+          <p>
+            Only server capture or refund responses and PayPal webhooks verified through the API can change payment
+            state. Every public query and mutation the app writes in Convex rejects a call without
+            <code>CONVEX_SERVER_SECRET</code>, which only the app server holds. The exceptions are the functions
+            and HTTP routes Convex Auth adds for Operator sign-in.
+          </p>
         </div>
       </section>
 
@@ -625,15 +657,18 @@
         <div class="flow">
           <article class="step">
             <h3>Collect</h3>
-            <p>The four-step UI gathers date, time, guests, name, and email in React state.</p>
+            <p>The four-step UI gathers date, time, guests, optional guest names, Booker name, and email in React state.</p>
           </article>
           <article class="step">
             <h3>Validate</h3>
-            <p>The action reloads the Tour, validates input with Zod, and calculates price from stored data.</p>
+            <p>
+              The action loads the tour by slug and validates input with Zod. It rejects past start times, closed dates,
+              and dates more than 90 days out, then prices the party from stored data.
+            </p>
           </article>
           <article class="step">
             <h3>Attempt</h3>
-            <p>Convex stores a pending Checkout Attempt. The app hashes its private access token.</p>
+            <p>Convex stores a pending Checkout Attempt and schedules its expiry. The app stores only a hash of its private access token.</p>
           </article>
           <article class="step">
             <h3>Pay</h3>
@@ -641,13 +676,16 @@
           </article>
           <article class="step critical">
             <h3>Commit</h3>
-            <p>The capture action checks amount, currency, duplicate delivery, and live capacity in a Convex transaction.</p>
+            <p>
+              The capture route, or the webhook as a backup, hands the capture to <code>completeCapture</code>. One
+              Convex mutation checks amount, currency, duplicate delivery, and live capacity.
+            </p>
           </article>
         </div>
 
-        <div class="outcomes" aria-label="Webhook outcomes">
-          <div class="outcome good">Capacity available &#8594; create one paid Booking &#8594; email its private management link</div>
-          <div class="outcome refund">Capacity consumed &#8594; mark the failure &#8594; request a refund &#8594; email the Booker</div>
+        <div class="outcomes" aria-label="Capture outcomes">
+          <div class="outcome good">Capacity available &#8594; create one paid Booking &#8594; email the Booker the private manage link &#8594; notify Operator email recipients</div>
+          <div class="outcome refund">Capacity consumed &#8594; create no Booking &#8594; refund through PayPal &#8594; email the Booker and Operator email recipients</div>
         </div>
       </section>
 
@@ -655,40 +693,68 @@
         <div class="section-heading">
           <div>
             <p class="section-label">03 / Data model</p>
-            <h2 id="records-title">Three records, three jobs</h2>
+            <h2 id="records-title">What Convex stores</h2>
           </div>
           <p class="section-note">Checkout Attempts hold pre-payment truth. Bookings exist only after verified payment.</p>
         </div>
 
         <div class="records">
           <article class="record">
-            <span class="record-tag">convex/tours.ts</span>
+            <span class="record-tag">tours</span>
             <h3>Tour</h3>
             <p>The sellable catalog entry and source of pricing rules.</p>
             <ul>
-              <li>Copy, image, duration, meeting point</li>
-              <li>Price and currency input</li>
-              <li>Allowed times and maximum guests</li>
+              <li>Slug, copy, image, duration</li>
+              <li>Price, capacity, start times, meeting point (Operator-edited)</li>
+              <li>Closed dates and the <code>test</code> flag</li>
             </ul>
           </article>
           <article class="record">
-            <span class="record-tag">convex/checkoutAttempts.ts</span>
+            <span class="record-tag">checkoutAttempts</span>
             <h3>Checkout Attempt</h3>
-            <p>A time-limited snapshot created before PayPal checkout.</p>
+            <p>A 30-minute snapshot created before PayPal checkout.</p>
             <ul>
-              <li>Tour, date, time, party, Booker</li>
+              <li>Tour, date, time, party, Booker, guest names</li>
               <li>Price snapshot and PayPal Order ID</li>
-              <li>Payment, expiry, and refund state</li>
+              <li>Payment Status, expiry, and refund ID</li>
             </ul>
           </article>
           <article class="record">
-            <span class="record-tag">convex/bookings.ts</span>
+            <span class="record-tag">bookings</span>
             <h3>Booking</h3>
-            <p>The paid reservation and source for self-service management.</p>
+            <p>The paid reservation and source for self-service and Operator management.</p>
             <ul>
-              <li>Reservation and Booker details</li>
+              <li>Reservation, Booker, and guest names</li>
               <li>PayPal capture and refund IDs</li>
-              <li>Cancellation and refund status</li>
+              <li>Cancellation time and Payment Status</li>
+            </ul>
+          </article>
+          <article class="record">
+            <span class="record-tag">users</span>
+            <h3>Operator</h3>
+            <p>A Convex Auth account. Only emails in <code>OPERATOR_ALLOWED_EMAILS</code> can create one or stay signed in.</p>
+            <ul>
+              <li>Name and email</li>
+              <li>Email verification time</li>
+            </ul>
+          </article>
+          <article class="record">
+            <span class="record-tag">auth* tables</span>
+            <h3>Convex Auth state</h3>
+            <p>Library-owned tables that back Operator sign-in.</p>
+            <ul>
+              <li>Sessions and refresh tokens</li>
+              <li>Password accounts</li>
+              <li>Sign-in codes and rate limits</li>
+            </ul>
+          </article>
+          <article class="record">
+            <span class="record-tag">operatorRecipients</span>
+            <h3>Operator email recipient</h3>
+            <p>Where Operator notifications go. A recipient doesn&#8217;t need an account.</p>
+            <ul>
+              <li>Email, up to 20 recipients</li>
+              <li>Falls back to <code>OPERATOR_EMAIL</code> while empty</li>
             </ul>
           </article>
         </div>
@@ -704,40 +770,100 @@
 
         <div class="routes">
           <article class="route-card">
-            <code>/tour/:tourId</code>
+            <code>/tour/:slug</code>
             <h3>Start Checkout</h3>
-            <p>Loads the Tour, renders the stepper, validates submission, and creates a PayPal Order.</p>
+            <p>
+              Loads the tour, renders the stepper, validates submission, and creates a PayPal Order. Returns 404 for the
+              test tour or an unconfigured tour unless an Operator is signed in.
+            </p>
           </article>
           <article class="route-card">
-            <code>/checkout/success/*</code>
+            <code>/checkout/success/* + /checkout/cancel/*</code>
             <h3>Report status</h3>
-            <p>Reads a token-protected Checkout Attempt. It does not create a Booking.</p>
+            <p>Read a token-protected Checkout Attempt. Neither creates a Booking.</p>
           </article>
           <article class="route-card">
             <code>/paypal/capture/* + /paypal/webhook</code>
             <h3>Finish payment</h3>
-            <p>The capture action handles primary completion. Verified events provide backup completion and recovery paths.</p>
+            <p>The capture action handles primary completion. Verified events provide backup completion and the refund lifecycle.</p>
           </article>
           <article class="route-card">
             <code>/manage/:bookingId</code>
             <h3>Cancel and refund</h3>
-            <p>Checks the private token and 24-hour cutoff, then requests a full PayPal refund.</p>
+            <p>Checks the private token and the 24-hour cutoff in Eastern time, then requests a full PayPal refund.</p>
           </article>
           <article class="route-card">
-            <code>app/lib/email.ts</code>
-            <h3>Communicate</h3>
-            <p>Builds paid, cancellation, capacity-refund, and refund-failure messages for Resend.</p>
+            <code>/admin/login + /admin/logout</code>
+            <h3>Operator sign-in</h3>
+            <p>
+              Calls Convex Auth from the server and keeps its tokens in an http-only cookie. Middleware refreshes them
+              and signs out anyone who leaves the allowlist.
+            </p>
+          </article>
+          <article class="route-card">
+            <code>/admin/*</code>
+            <h3>Operator console</h3>
+            <p>
+              Bookings with recent activity, cancel, refund retry, and mark refunded. Tour settings, closed dates, and
+              Operator email recipients.
+            </p>
+          </article>
+          <article class="route-card">
+            <code>app/lib/refunds.ts + app/lib/email.ts</code>
+            <h3>Refund and communicate</h3>
+            <p>
+              One refund module serves Bookers, Operators, and capacity races. Email builds Booking Communication and
+              Operator notifications for Resend.
+            </p>
+          </article>
+          <article class="route-card">
+            <code>app/lib/convex.server.ts</code>
+            <h3>Call Convex</h3>
+            <p>Builds the HTTP client and adds the server secret to every query and mutation. Queries and Convex Auth actions also carry the Operator token when one exists.</p>
           </article>
           <article class="route-card">
             <code>convex/*</code>
             <h3>Persist and coordinate</h3>
-            <p>Owns stored records and the transaction that prevents overselling during concurrent payments.</p>
+            <p>Owns stored records, Operator auth, expiry scheduling, and the mutation that prevents overselling during concurrent payments.</p>
+          </article>
+        </div>
+      </section>
+
+      <section aria-labelledby="delivery-title">
+        <div class="section-heading">
+          <div>
+            <p class="section-label">05 / Delivery</p>
+            <h2 id="delivery-title">How it ships and how to watch it</h2>
+          </div>
+        </div>
+
+        <div class="routes">
+          <article class="route-card">
+            <code>.github/workflows/ci.yml</code>
+            <h3>Check</h3>
+            <p>Every pull request runs typecheck, tests, and a production build.</p>
+          </article>
+          <article class="route-card">
+            <code>.github/workflows/fly-deploy.yml</code>
+            <h3>Deploy</h3>
+            <p>
+              A push to <code>main</code> runs the same checks, deploys Convex functions, then builds the Docker image
+              and deploys it to Fly.io. A failed check blocks both deploys.
+            </p>
+          </article>
+          <article class="route-card">
+            <code>app/lib/log.ts</code>
+            <h3>Observe</h3>
+            <p>
+              Each step of the Booker&#8217;s journey writes one JSON line to Fly logs, keyed by Booking, Checkout
+              Attempt, or PayPal Order ID. The README lists the events.
+            </p>
           </article>
         </div>
       </section>
 
       <footer>
-        <span>CSS Tours architecture, current repository state</span>
+        <span>CSS Tours architecture, checked against the code on 2026-12-15</span>
         <div class="legend" aria-label="Color legend">
           <span>Application and data</span>
           <span>Payment boundary</span>
