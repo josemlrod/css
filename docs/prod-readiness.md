@@ -208,7 +208,7 @@ Tracked in #58. Items 4 and 5 depend on these answers.
 - [ ] Do tours run every day at every listed start time, or is the schedule seasonal?
 - [ ] How late can someone book? Up to the start time, or a set number of hours before?
 - [ ] How far ahead can people book?
-- [ ] Who should receive new Booking and cancellation emails?
+- [x] Who should receive new Booking and cancellation emails? `cinematicsitesofsavannah@gmail.com`, set as `OPERATOR_EMAIL`. #134 tracks managing more than one recipient from the operator console.
 - [ ] Is "full refund up to 24 hours before the tour" final?
 - [ ] Which support email and phone number should Bookers see?
 
