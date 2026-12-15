@@ -15,7 +15,7 @@ This roadmap is the working planning space for features that are not ready to be
 |---|---|
 | 1. Post-payment change flow | V1 shipped: the manage page offers cancellation only. Self-service edits are not built. |
 | 2. Booking cancel flow | Shipped with PayPal refunds instead of Stripe. See `docs/tour-booking-flow.html`. |
-| 3. Admin dashboard | Mostly shipped as the operator console at `/admin`. The domain term is **Operator**, not Admin (see `CONTEXT.md`). Editing a Booking on behalf of a Booker and search are not built. |
+| 3. Admin dashboard | Mostly shipped as the operator console at `/admin`. The domain term is **Operator**, not Admin (see `CONTEXT.md`). Search and filters are built. Editing a Booking on behalf of a Booker is not. |
 | 4. Tour guide view | Not started. |
 | 5. Checkout flow | Shipped with PayPal Orders and captures under [ADR 0002](./adr/0002-paypal-orders-capture.md). |
 
@@ -129,7 +129,7 @@ A **Booker** should be able to cancel an existing **Booking** if they can no lon
 
 ## 3. Admin Dashboard Route
 
-Mostly shipped as the operator console. Operators sign in with Convex Auth (password or magic link), limited to emails in `OPERATOR_ALLOWED_EMAILS`. The console has Upcoming, Needs attention, Canceled, and Past Booking views, Booking detail with cancel and refund actions, recent activity, tour settings, closed dates, and Operator email recipients. Editing a Booking on behalf of a Booker and searching Bookings are not built, and Operator actions are logged but not stored as an audit trail.
+Mostly shipped as the operator console. Operators sign in with Convex Auth (password or magic link), limited to emails in `OPERATOR_ALLOWED_EMAILS`. The console has Upcoming, Needs attention, Canceled, and Past Booking views, Booking detail with cancel and refund actions, recent activity, tour settings, closed dates, and Operator email recipients. The Bookings list has search by Booker name, email, or Booking ID, and filters by tour and date. Editing a Booking on behalf of a Booker is not built. Operator cancels, refund retries, and mark-refunded write log lines. Tour settings, closed dates, and recipient changes are neither logged nor stored as an audit trail.
 
 Admins need a private route for monitoring and managing **Bookings** across tours.
 

@@ -638,9 +638,9 @@
         <div class="trust-boundary">
           <p>
             Only server capture or refund responses and PayPal webhooks verified through the API can change payment
-            state. Every query and mutation the app defines in Convex rejects a call without
-            <code>CONVEX_SERVER_SECRET</code>, which only the app server holds. Convex Auth&#8217;s own sign-in
-            functions are the one public exception.
+            state. Every public query and mutation the app writes in Convex rejects a call without
+            <code>CONVEX_SERVER_SECRET</code>, which only the app server holds. The exceptions are the functions
+            and HTTP routes Convex Auth adds for Operator sign-in.
           </p>
         </div>
       </section>
@@ -819,7 +819,7 @@
           <article class="route-card">
             <code>app/lib/convex.server.ts</code>
             <h3>Call Convex</h3>
-            <p>Builds the HTTP client, adds the server secret to every call, and passes the Operator token when one exists.</p>
+            <p>Builds the HTTP client and adds the server secret to every query and mutation. Queries and Convex Auth actions also carry the Operator token when one exists.</p>
           </article>
           <article class="route-card">
             <code>convex/*</code>
