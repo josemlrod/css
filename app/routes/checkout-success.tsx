@@ -35,15 +35,12 @@ export async function loader({ params, request }: Route.LoaderArgs) {
   const { checkoutAttempt, tour } = res as { checkoutAttempt: CheckoutAttempt; tour: Tour };
   const { date, time, guests, total, paymentStatus, expiresAt } = checkoutAttempt;
 
-  // Loader data is sent to the browser in full, and this URL's token sits in browser
-  // history. Send what the page shows and keep the Booker's name and email on the server.
   return {
     checkoutAttempt: { date, time, guests, total, paymentStatus, expiresAt },
     tour: { name: tour.name },
   };
 }
 
-// How often and how long the page re-checks a payment PayPal hasn't confirmed yet.
 const PENDING_POLL_MS = 5000;
 const PENDING_POLL_LIMIT = 24;
 

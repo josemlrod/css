@@ -6,7 +6,6 @@ import { blockSignUpForExistingAccounts } from './passwordSignUp';
 type Authorize = (params: Record<string, unknown>, ctx: never) => Promise<unknown>;
 
 function guarded(accountExists: boolean) {
-  // The real provider, so a Convex Auth release that moves `authorize` fails this test.
   const provider = Password();
   const options = (provider as unknown as { options: { authorize: Authorize } }).options;
   const libraryAuthorize = vi.fn(async () => ({ userId: 'user_1' }));

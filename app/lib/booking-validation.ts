@@ -26,8 +26,9 @@ export const BookingDetailsValidation = z.object({
   guests: z.number().int().min(1),
 });
 
-// Names go into plain-text emails, where a line break could fake another line of the message.
-const personName = z.string().trim().min(1).max(100).regex(/^[^\r\n]*$/);
+const NO_LINE_BREAKS = /^[^\r\n]*$/;
+
+const personName = z.string().trim().min(1).max(100).regex(NO_LINE_BREAKS);
 
 export const BookerValidation = z.object({
   bookerName: personName,

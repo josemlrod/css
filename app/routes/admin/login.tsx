@@ -105,8 +105,6 @@ export async function action({ request }: Route.ActionArgs) {
       () => null,
     );
 
-    // Sign-up never starts a session. A new account has to enter its emailed code, and
-    // Convex rejects sign-up for an email that already has an account.
     if (!result) {
       const exists = await convexQuery(api.operators.hasPasswordAccount, { email }).catch(
         () => false,

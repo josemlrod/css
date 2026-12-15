@@ -116,7 +116,9 @@ export async function action({ params, request }: Route.ActionArgs) {
 
     return data({ ok: status !== 'failed', status, checkoutAttemptId });
   } catch (error) {
-    if (capture.status !== 'COMPLETED') {
+    const paypalHasTheMoney = capture.status === 'COMPLETED';
+
+    if (!paypalHasTheMoney) {
       logError('checkout.capture_failed', error, {
         checkoutAttemptId,
         paypalOrderId: orderId,
@@ -128,8 +130,6 @@ export async function action({ params, request }: Route.ActionArgs) {
       );
     }
 
-    // PayPal has the money, so an error here must not invite a second payment. The
-    // Booker goes to the status page and the PAYMENT.CAPTURE.COMPLETED webhook finishes.
     logError('checkout.completion_failed', error, {
       checkoutAttemptId,
       paypalOrderId: orderId,

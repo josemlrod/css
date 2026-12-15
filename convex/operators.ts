@@ -33,7 +33,6 @@ export const hasPasswordAccount = serverQuery({
   handler: (ctx, { email }) => passwordAccountExists(ctx, email),
 });
 
-// The same check for the sign-up guard in auth.ts, which runs inside Convex.
 export const hasPasswordAccountInternal = internalQuery({
   args: { email: v.string() },
   handler: (ctx, { email }) => passwordAccountExists(ctx, email),

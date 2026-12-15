@@ -318,8 +318,6 @@ export async function loader({ request, params: { bookingId } }: Route.LoaderArg
 
   const { booking, tour, total } = res as { booking: Booking; tour: Tour; total: number };
 
-  // Loader data is sent to the browser in full, so it carries only what the page shows.
-  // The token hash and PayPal IDs stay on the server.
   return {
     booking: {
       _id: booking._id,

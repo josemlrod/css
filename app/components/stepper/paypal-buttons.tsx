@@ -211,8 +211,6 @@ export function PayPalButtons() {
             );
             result = (await response.json()) as CaptureResponse;
           } catch {
-            // No readable answer (lost connection, proxy error page), so the payment may
-            // have gone through. Don't invite a second one.
             if (active) {
               setError(
                 "We couldn't confirm your payment. Check your email for a booking confirmation before trying again.",
@@ -223,7 +221,6 @@ export function PayPalButtons() {
           }
 
           if (result.ok) {
-            // The button stays disabled while the status page loads.
             navigate(
               `/checkout/success/${encodeURIComponent(attempt.id)}?token=${encodeURIComponent(attempt.accessToken)}`,
             );

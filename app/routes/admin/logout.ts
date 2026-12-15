@@ -14,8 +14,6 @@ export function loader() {
 }
 
 export async function action({ request }: Route.ActionArgs) {
-  // Refreshes an expired JWT first. This route sits outside requireOperator, and sign-out
-  // with a stale JWT would leave the Convex session and its refresh token alive.
   const { tokens } = await getOperatorSession(request);
 
   if (tokens) {

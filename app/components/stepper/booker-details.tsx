@@ -15,7 +15,6 @@ export function BookerDetails() {
     errors,
   } = useStepper();
 
-  // Keys match the BookerValidation fields the stepper validates against.
   const nameError = errors.bookerName;
   const emailError = errors.bookerEmail;
   const guestFieldsRef = useRef<HTMLDivElement>(null);

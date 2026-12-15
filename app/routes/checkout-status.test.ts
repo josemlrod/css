@@ -78,7 +78,6 @@ describe('checkout status loaders', () => {
     await expect(
       successLoader(loaderArgs('https://example.com/checkout/success/checkout-attempt-123?token=raw-token')),
     ).resolves.toEqual({
-      // No Booker name, email, or token hash: loader data goes to the browser.
       checkoutAttempt: {
         date: '2026-01-02',
         time: '11:30 AM',

@@ -22,6 +22,7 @@ import { logError, logEvent } from '~/lib/log';
 import { isTourReady } from '~/lib/operator';
 import { createPayPalOrder } from '~/lib/paypal';
 import type { CheckoutAttemptId, Tour as TourType } from '~/lib/types';
+import { roundToCents } from '~/lib/utils';
 
 export const middleware: Route.MiddlewareFunction[] = [loadOperator];
 
@@ -160,8 +161,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     );
   }
 
-  // Whole cents, so the stored total equals the amount PayPal charges.
-  const total = Math.round(guests * tour.price * 100) / 100;
+  const total = roundToCents(guests * tour.price);
   let checkoutAttemptId: CheckoutAttemptId | undefined;
 
   try {

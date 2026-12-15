@@ -34,7 +34,6 @@ export async function loader({ params, request }: Route.LoaderArgs) {
   const { checkoutAttempt, tour } = res as { checkoutAttempt: CheckoutAttempt; tour: Tour };
   const { date, time, guests } = checkoutAttempt;
 
-  // Only what the page shows. The Booker's name and email stay on the server.
   return { checkoutAttempt: { date, time, guests }, tour: { name: tour.name, slug: tour.slug } };
 }
 

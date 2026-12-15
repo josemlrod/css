@@ -5,7 +5,10 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-// "$35" for whole dollars, "$59.85" otherwise. Rounds away floating-point noise.
+export function roundToCents(amount: number) {
+  return Math.round(amount * 100) / 100;
+}
+
 export function formatUsd(amount: number) {
   return new Intl.NumberFormat('en-US', {
     style: 'currency',

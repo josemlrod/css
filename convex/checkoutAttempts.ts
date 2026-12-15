@@ -5,6 +5,7 @@ import type { Id } from './_generated/dataModel';
 import { internalMutation } from './_generated/server';
 import { getBookingTotal } from './lib/bookings';
 import { serverMutation, serverQuery } from './lib/serverFunctions';
+import { getByUrlId } from './lib/urlIds';
 
 const paymentStatus = v.union(
   v.literal('pending'),
@@ -16,22 +17,15 @@ const paymentStatus = v.union(
   v.literal('refund_failed'),
 );
 
-// These two take a string, not v.id: the ID comes from a URL, and a mistyped one is
-// "not found", not an error.
 export const getCheckoutAttemptById = serverQuery({
   args: { checkoutAttemptId: v.string() },
-  handler: async (ctx, { checkoutAttemptId }) => {
-    const id = ctx.db.normalizeId('checkoutAttempts', checkoutAttemptId);
-
-    return id ? await ctx.db.get(id) : null;
-  },
+  handler: (ctx, { checkoutAttemptId }) => getByUrlId(ctx, 'checkoutAttempts', checkoutAttemptId),
 });
 
 export const getCheckoutAttemptWithTour = serverQuery({
   args: { checkoutAttemptId: v.string() },
   handler: async (ctx, { checkoutAttemptId }) => {
-    const id = ctx.db.normalizeId('checkoutAttempts', checkoutAttemptId);
-    const checkoutAttempt = id ? await ctx.db.get(id) : null;
+    const checkoutAttempt = await getByUrlId(ctx, 'checkoutAttempts', checkoutAttemptId);
     if (!checkoutAttempt) return null;
 
     const tour = await ctx.db.get(checkoutAttempt.tourId);

@@ -1,15 +1,11 @@
 import type { MiddlewareFunction } from 'react-router';
 
-// Pages that show one person's data or take a secret token in the URL.
 const PRIVATE_PATH = /^\/(manage|checkout|admin|paypal)(\/|\.data|$)/;
 
-// Runs as root middleware, so the headers reach pages, `.data` requests, and resource routes.
 export const securityHeaders: MiddlewareFunction<Response> = async ({ request }, next) => {
   const response = await next();
   const { headers } = response;
 
-  // Nothing the app renders may be framed, which blocks clickjacking the Operator's refund buttons. The
-  // policy has no script-src: React Router's inline scripts would need a nonce first.
   headers.set(
     'Content-Security-Policy',
     "frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
