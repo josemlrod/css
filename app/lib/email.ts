@@ -592,15 +592,38 @@ async function notifyOperator(
   }
 
   const email = createOperatorNotificationEmail(event, communication, record);
-  // One email per recipient, so recipients don't see each other's addresses and a bad
-  // address fails only its own send.
-  const sent = await Promise.all(recipients.map((to) => sendEmail(type, record, to, email)));
 
-  return sent.every(Boolean);
+  try {
+    const from = requireEnv('RESEND_FROM_EMAIL');
+    // One email per recipient, so recipients don't see each other's addresses, sent as one
+    // batch request to stay under Resend's rate limit. Permissive validation fails only the
+    // bad addresses instead of the whole batch.
+    const { data, error } = await new Resend(requireEnv('RESEND_API_KEY')).batch.send(
+      recipients.map((to) => ({ from, to, ...email })),
+      { batchValidation: 'permissive' },
+    );
+
+    if (error) throw new Error(`${error.name}: ${error.message}`);
+
+    for (const { index, message } of data.errors) {
+      logError('email.failed', new Error(message), {
+        type,
+        ...record,
+        recipient: recipients[index],
+      });
+    }
+    if (data.data.length) logEvent('email.sent', { type, ...record, count: data.data.length });
+
+    return data.errors.length === 0;
+  } catch (error) {
+    logError('email.failed', error, { type, ...record });
+    return false;
+  }
 }
 
 // The recipients Operators manage at /admin/notifications. While that list is empty, or
-// Convex can't be reached, OPERATOR_EMAIL gets the email so notifications never stop.
+// Convex can't be reached, OPERATOR_EMAIL gets the email. With OPERATOR_EMAIL unset too,
+// notifyOperator only logs.
 async function operatorRecipients(type: string, record: EmailRecord) {
   try {
     const recipients = await convexQuery(api.operatorRecipients.listOperatorRecipients, {});

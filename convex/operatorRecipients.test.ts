@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   addOperatorRecipient,
   listOperatorRecipients,
+  MAX_OPERATOR_RECIPIENTS,
   removeOperatorRecipient,
 } from './operatorRecipients';
 
@@ -19,7 +20,7 @@ function handler<Args, Result>(fn: unknown) {
 
 const add = handler<
   { email: string; fallbackEmail?: string },
-  { added: boolean; keptFallback?: string | null }
+  { added: boolean; keptFallback?: string | null; reason?: string }
 >(addOperatorRecipient);
 const remove = handler<{ email: string }, boolean>(removeOperatorRecipient);
 const list = handler<object, string[]>(listOperatorRecipients);
@@ -55,6 +56,7 @@ describe('operatorRecipients', () => {
     });
     await expect(add(ctx, { email: 'GUIDE@example.com', fallbackEmail })).resolves.toEqual({
       added: false,
+      reason: 'duplicate',
     });
     await expect(add(ctx, { email: 'desk@example.com', fallbackEmail })).resolves.toEqual({
       added: true,
@@ -71,11 +73,16 @@ describe('operatorRecipients', () => {
     await expect(list(ctx, {})).resolves.toEqual(['owner@example.com', 'desk@example.com']);
   });
 
-  it('adds the fallback address once when it is the first add', async () => {
+  it('adds the fallback address once when it is the first add, and stops at the cap', async () => {
     const ctx = fakeCtx();
 
     await add(ctx, { email: 'owner@example.com', fallbackEmail: 'owner@example.com' });
-
     await expect(list(ctx, {})).resolves.toEqual(['owner@example.com']);
+
+    for (let n = 2; n <= MAX_OPERATOR_RECIPIENTS; n++) await add(ctx, { email: `r${n}@example.com` });
+    await expect(add(ctx, { email: 'extra@example.com' })).resolves.toEqual({
+      added: false,
+      reason: 'full',
+    });
   });
 });

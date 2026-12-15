@@ -101,7 +101,7 @@ Scrappy fix:
 
 Shipped: each Operator email recipient gets an email for each new Booking, Booker self-cancellation, self-cancellation whose refund PayPal rejects, capacity refund, and refund failure (`sendOperatorNotification` in `app/lib/email.ts`). Booking emails link to the Booking in the operator console, and sign-in returns the Operator to it. The operator console's `/admin/bookings` list is the roster, so the Convex dashboard isn't needed. Its Recent activity panel shows the last 7 days of new Bookings and cancellations, with New markers and a count on the Bookings menu item until the Operator marks them seen in that browser. Operator emails never include the Booker's manage link.
 
-Operators add and remove recipients at `/admin/notifications` (the Convex `operatorRecipients` table, #134). Each recipient gets a separate email. While the list is empty, the email goes to `OPERATOR_EMAIL`, and the first add keeps that address on the list.
+Operators add and remove recipients at `/admin/notifications` (the Convex `operatorRecipients` table, #134). The list holds up to 20 addresses. Each recipient gets a separate email, sent together as one Resend batch request. While the list is empty, the email goes to `OPERATOR_EMAIL`, and the first add keeps that address on the list.
 
 ### 7. Stop swallowing email failures (#65)
 

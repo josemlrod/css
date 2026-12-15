@@ -158,7 +158,8 @@ describe('admin tour actions', () => {
     process.env.OPERATOR_EMAIL = 'owner@example.com';
     mutation
       .mockResolvedValueOnce({ added: true, keptFallback: 'owner@example.com' })
-      .mockResolvedValueOnce({ added: false })
+      .mockResolvedValueOnce({ added: false, reason: 'duplicate' })
+      .mockResolvedValueOnce({ added: false, reason: 'full' })
       .mockResolvedValueOnce(true)
       .mockResolvedValueOnce(false);
 
@@ -173,6 +174,12 @@ describe('admin tour actions', () => {
       notificationsAction(post({ intent: 'add', email: 'guide@example.com' })),
     ).resolves.toEqual({ ok: false, error: 'guide@example.com is already on the list.' });
     await expect(
+      notificationsAction(post({ intent: 'add', email: 'desk@example.com' })),
+    ).resolves.toEqual({
+      ok: false,
+      error: 'The list is full. Remove a recipient before adding desk@example.com.',
+    });
+    await expect(
       notificationsAction(post({ intent: 'remove', email: 'guide@example.com' })),
     ).resolves.toEqual({ ok: true, message: 'Removed guide@example.com' });
     await expect(
@@ -181,6 +188,7 @@ describe('admin tour actions', () => {
     expect(convexCalls(mutation)).toEqual([
       ['operatorRecipients:addOperatorRecipient', { email: 'guide@example.com', fallbackEmail: 'owner@example.com' }],
       ['operatorRecipients:addOperatorRecipient', { email: 'guide@example.com', fallbackEmail: 'owner@example.com' }],
+      ['operatorRecipients:addOperatorRecipient', { email: 'desk@example.com', fallbackEmail: 'owner@example.com' }],
       ['operatorRecipients:removeOperatorRecipient', { email: 'guide@example.com' }],
       ['operatorRecipients:removeOperatorRecipient', { email: 'gone@example.com' }],
     ]);

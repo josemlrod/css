@@ -46,7 +46,15 @@ export async function action({ request }: Route.ActionArgs) {
     fallbackEmail: process.env.OPERATOR_EMAIL || undefined,
   });
 
-  if (!result.added) return { ok: false as const, error: `${email} is already on the list.` };
+  if (!result.added) {
+    return {
+      ok: false as const,
+      error:
+        result.reason === 'full'
+          ? `The list is full. Remove a recipient before adding ${email}.`
+          : `${email} is already on the list.`,
+    };
+  }
 
   return {
     ok: true as const,

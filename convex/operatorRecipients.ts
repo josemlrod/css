@@ -2,6 +2,9 @@ import { v } from 'convex/values';
 
 import { serverMutation, serverQuery } from './lib/serverFunctions';
 
+// The app sends every Operator email in one Resend batch, which takes at most 100 emails.
+export const MAX_OPERATOR_RECIPIENTS = 20;
+
 function normalize(email: string) {
   return email.trim().toLowerCase();
 }
@@ -23,7 +26,10 @@ export const addOperatorRecipient = serverMutation({
     const existing = await ctx.db.query('operatorRecipients').collect();
 
     if (existing.some((row) => row.email === email)) {
-      return { added: false as const };
+      return { added: false as const, reason: 'duplicate' as const };
+    }
+    if (existing.length >= MAX_OPERATOR_RECIPIENTS) {
+      return { added: false as const, reason: 'full' as const };
     }
 
     const fallbackEmail = args.fallbackEmail && normalize(args.fallbackEmail);

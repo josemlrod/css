@@ -9,13 +9,30 @@ import {
 } from './email';
 import type { Booking, BookingId, CheckoutAttempt, CheckoutAttemptId, Tour, TourId } from './types';
 
-const { sendMock } = vi.hoisted(() => ({ sendMock: vi.fn() }));
+const { sendMock, batchMock } = vi.hoisted(() => {
+  const sendMock = vi.fn();
+  // Resend's permissive batch: each email is sent on its own, and failures come back by index.
+  const batchMock = vi.fn(async (emails: object[], _options?: object) => {
+    const results = await Promise.all(emails.map((email) => sendMock(email)));
+    return {
+      data: {
+        data: results.filter((result) => !result.error).map((result) => result.data),
+        errors: results.flatMap((result, index) =>
+          result.error ? [{ index, message: result.error.message }] : [],
+        ),
+      },
+      error: null,
+    };
+  });
+  return { sendMock, batchMock };
+});
 
 vi.mock('~/lib/convex.server', () => ({ convexQuery: vi.fn(async () => []) }));
 
 vi.mock('resend', () => ({
   Resend: class {
     emails = { send: sendMock };
+    batch = { send: batchMock };
   },
 }));
 
@@ -192,6 +209,7 @@ describe('Booking Communication sending', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     sendMock.mockReset();
+    batchMock.mockClear();
     delete process.env.RESEND_API_KEY;
     delete process.env.RESEND_FROM_EMAIL;
     delete process.env.OPERATOR_EMAIL;
@@ -351,20 +369,44 @@ describe('Booking Communication sending', () => {
     );
   });
 
-  it('emails each Operator recipient separately and reports a failed send', async () => {
+  it('emails each Operator recipient separately in one batch and logs a bad address', async () => {
     configure();
     vi.mocked(convexQuery).mockResolvedValueOnce(['owner@example.com', 'guide@example.com']);
-    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const consoleErrorMock = vi.spyOn(console, 'error').mockImplementation(() => {});
     sendMock
       .mockResolvedValueOnce({ data: null, error: { name: 'validation_error', message: 'bad' } })
       .mockResolvedValueOnce({ data: { id: 'email_2' }, error: null });
 
     await expect(sendOperatorNotification('booker_canceled', paidBooking)).resolves.toBe(false);
 
+    expect(batchMock).toHaveBeenCalledOnce();
+    expect(batchMock.mock.lastCall?.[1]).toEqual({ batchValidation: 'permissive' });
     expect(sendMock.mock.calls.map(([{ to, subject }]) => [to, subject])).toEqual([
       ['owner@example.com', 'Booking canceled: Savannah Food Tour on July 4, 2026 at 10:00 AM'],
       ['guide@example.com', 'Booking canceled: Savannah Food Tour on July 4, 2026 at 10:00 AM'],
     ]);
+    expect(JSON.parse(consoleErrorMock.mock.calls[0][0])).toMatchObject({
+      event: 'email.failed',
+      recipient: 'owner@example.com',
+      error: { message: 'bad' },
+    });
+  });
+
+  it('logs a rejected Operator batch', async () => {
+    configure();
+    const consoleErrorMock = vi.spyOn(console, 'error').mockImplementation(() => {});
+    batchMock.mockResolvedValueOnce({
+      data: null,
+      error: { name: 'rate_limit_exceeded', message: 'Too many requests' },
+    } as never);
+
+    await expect(sendOperatorNotification('booker_canceled', paidBooking)).resolves.toBe(false);
+
+    expect(JSON.parse(consoleErrorMock.mock.calls[0][0])).toMatchObject({
+      event: 'email.failed',
+      type: 'operator_booker_canceled',
+      error: { message: 'rate_limit_exceeded: Too many requests' },
+    });
   });
 
   it('falls back to OPERATOR_EMAIL when the recipient list cannot load', async () => {

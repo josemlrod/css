@@ -375,9 +375,11 @@
           Operators manage the recipient list at <code>/admin/notifications</code>,
           stored in the Convex <code>operatorRecipients</code> table. A recipient
           doesn't need a console account. Adding or removing one takes effect on
-          the next email, with no deploy or secret change. Each recipient gets a
-          separate email, so they don't see each other's addresses and a bad
-          address fails only its own send. While the list is empty, or Convex
+          the next email, with no deploy or secret change. The list holds up to 20
+          addresses. Each recipient gets a separate email, so they don't see each
+          other's addresses. The app sends them as one Resend batch request with
+          permissive validation, so a bad address fails only its own email and is
+          logged with that address. While the list is empty, or Convex
           can't return it, the email goes to <code>OPERATOR_EMAIL</code> instead.
           The first add to an empty list also adds <code>OPERATOR_EMAIL</code>, so
           that address keeps getting emails until an Operator removes it.
