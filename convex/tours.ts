@@ -93,9 +93,14 @@ export const seedTours = internalMutation({
   },
 });
 
+const IN_FLIGHT_PAYMENT = new Set(['pending', 'refund_pending']);
+
 export const deleteToursWithCheckoutHistory = internalMutation({
-  args: { slugs: v.array(v.string()) },
-  handler: async (ctx, { slugs }) => {
+  args: {
+    slugs: v.array(v.string()),
+    includeUnrefundedPayments: v.optional(v.boolean()),
+  },
+  handler: async (ctx, { slugs, includeUnrefundedPayments }) => {
     const deleted = [];
 
     for (const slug of slugs) {
@@ -115,6 +120,23 @@ export const deleteToursWithCheckoutHistory = internalMutation({
         .query('checkoutAttempts')
         .filter((q) => q.eq(q.field('tourId'), tour._id))
         .collect();
+
+      const inFlight = [...bookings, ...checkoutAttempts].find((row) =>
+        IN_FLIGHT_PAYMENT.has(row.paymentStatus ?? 'paid'),
+      );
+      const unrefunded = includeUnrefundedPayments
+        ? undefined
+        : (bookings.find((row) => row.paymentStatus !== 'refunded') ??
+          checkoutAttempts.find((row) => row.paymentStatus === 'refund_failed'));
+      const blocker = inFlight ?? unrefunded;
+
+      if (blocker) {
+        throw new Error(
+          `Refusing to delete ${slug}: ${blocker._id} is ${blocker.paymentStatus ?? 'paid'}${
+            inFlight ? '' : '. Pass includeUnrefundedPayments to delete it anyway'
+          }`,
+        );
+      }
 
       for (const row of [...bookings, ...checkoutAttempts]) await ctx.db.delete(row._id);
       await ctx.db.delete(tour._id);

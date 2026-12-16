@@ -33,7 +33,12 @@ const getTourBySlugHandler = (
 
 type Eq = { eq: (field: unknown, value: string) => string; field: () => unknown };
 
-type HistoryRow = { _id: string; table: 'bookings' | 'checkoutAttempts'; tourId: string };
+type HistoryRow = {
+  _id: string;
+  table: 'bookings' | 'checkoutAttempts';
+  tourId: string;
+  paymentStatus?: string;
+};
 
 function fakeCtx(history: Omit<HistoryRow, '_id'>[] = []) {
   const rows: TourRow[] = [];
@@ -115,30 +120,34 @@ describe('tours', () => {
   });
 
   it('reseeding removes tours missing from the catalog unless they have checkout history or are the test tour', async () => {
-    const { rows, ctx } = fakeCtx([{ table: 'checkoutAttempts', tourId: 'tour_2' }]);
+    const { rows, ctx } = fakeCtx([
+      { table: 'checkoutAttempts', tourId: 'tour_2' },
+      { table: 'bookings', tourId: 'tour_5' },
+    ]);
     await seedHandler(ctx, {
       tours: [
         { slug: 'food', name: 'Food' },
         { slug: 'ghost', name: 'Ghost' },
         { slug: 'river', name: 'River' },
         { slug: 'test-tour', name: 'Test tour', test: true },
+        { slug: 'forsyth', name: 'Forsyth' },
       ],
     });
 
     await expect(seedHandler(ctx, { tours: [{ slug: 'food', name: 'Food' }] })).resolves.toEqual({
       seeded: 1,
       removed: ['river'],
-      keptWithHistory: ['ghost'],
+      keptWithHistory: ['ghost', 'forsyth'],
     });
-    expect(rows.map((row) => row.slug)).toEqual(['food', 'ghost', 'test-tour']);
+    expect(rows.map((row) => row.slug)).toEqual(['food', 'ghost', 'test-tour', 'forsyth']);
   });
 
-  it('deletes named tours with their Bookings and Checkout Attempts but refuses the test tour', async () => {
+  it('deletes named tours with their Bookings and Checkout Attempts but refuses the test tour and payments in progress', async () => {
     const { rows, historyRows, ctx } = fakeCtx([
-      { table: 'bookings', tourId: 'tour_1' },
-      { table: 'checkoutAttempts', tourId: 'tour_1' },
-      { table: 'checkoutAttempts', tourId: 'tour_1' },
-      { table: 'bookings', tourId: 'tour_2' },
+      { table: 'bookings', tourId: 'tour_1', paymentStatus: 'paid' },
+      { table: 'checkoutAttempts', tourId: 'tour_1', paymentStatus: 'paid' },
+      { table: 'checkoutAttempts', tourId: 'tour_1', paymentStatus: 'expired' },
+      { table: 'checkoutAttempts', tourId: 'tour_2', paymentStatus: 'pending' },
     ]);
     await seedHandler(ctx, {
       tours: [
@@ -148,10 +157,19 @@ describe('tours', () => {
       ],
     });
     const deleteHandler = (deleteToursWithCheckoutHistory as unknown as {
-      _handler: (ctx: never, args: { slugs: string[] }) => Promise<unknown>;
+      _handler: (
+        ctx: never,
+        args: { slugs: string[]; includeUnrefundedPayments?: boolean },
+      ) => Promise<unknown>;
     })._handler;
 
-    await expect(deleteHandler(ctx, { slugs: ['ghost', 'missing'] })).resolves.toEqual([
+    await expect(deleteHandler(ctx, { slugs: ['ghost'] })).rejects.toThrow('history_0 is paid. Pass');
+    await expect(
+      deleteHandler(ctx, { slugs: ['food'], includeUnrefundedPayments: true }),
+    ).rejects.toThrow('history_3 is pending');
+    await expect(
+      deleteHandler(ctx, { slugs: ['ghost', 'missing'], includeUnrefundedPayments: true }),
+    ).resolves.toEqual([
       { slug: 'ghost', bookings: 1, checkoutAttempts: 2 },
     ]);
     expect(rows.map((row) => row.slug)).toEqual(['food', 'test-tour']);
