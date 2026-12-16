@@ -63,7 +63,91 @@ export const seedTours = internalMutation({
       }
     }
 
-    return tours.length;
+    const catalogSlugs = new Set(tours.map((tour) => tour.slug));
+    const removed: string[] = [];
+    const keptWithHistory: string[] = [];
+
+    for (const tour of await ctx.db.query('tours').collect()) {
+      if (tour.test || catalogSlugs.has(tour.slug)) continue;
+
+      const booking = await ctx.db
+        .query('bookings')
+        .withIndex('by_tour_date_time_cancelled', (q) => q.eq('tourId', tour._id))
+        .first();
+      const history =
+        booking ??
+        (await ctx.db
+          .query('checkoutAttempts')
+          .filter((q) => q.eq(q.field('tourId'), tour._id))
+          .first());
+
+      if (history) {
+        keptWithHistory.push(tour.slug);
+      } else {
+        await ctx.db.delete(tour._id);
+        removed.push(tour.slug);
+      }
+    }
+
+    return { seeded: tours.length, removed, keptWithHistory };
+  },
+});
+
+const IN_FLIGHT_PAYMENT = new Set(['pending', 'refund_pending']);
+
+export const deleteToursWithCheckoutHistory = internalMutation({
+  args: {
+    slugs: v.array(v.string()),
+    includeUnrefundedPayments: v.optional(v.boolean()),
+  },
+  handler: async (ctx, { slugs, includeUnrefundedPayments }) => {
+    const deleted = [];
+
+    for (const slug of slugs) {
+      const tour = await ctx.db
+        .query('tours')
+        .withIndex('by_slug', (q) => q.eq('slug', slug))
+        .unique();
+
+      if (!tour) continue;
+      if (tour.test) throw new Error(`Refusing to delete the test tour: ${slug}`);
+
+      const bookings = await ctx.db
+        .query('bookings')
+        .withIndex('by_tour_date_time_cancelled', (q) => q.eq('tourId', tour._id))
+        .collect();
+      const checkoutAttempts = await ctx.db
+        .query('checkoutAttempts')
+        .filter((q) => q.eq(q.field('tourId'), tour._id))
+        .collect();
+
+      const inFlight = [...bookings, ...checkoutAttempts].find((row) =>
+        IN_FLIGHT_PAYMENT.has(row.paymentStatus ?? 'paid'),
+      );
+      const unrefunded = includeUnrefundedPayments
+        ? undefined
+        : (bookings.find((row) => row.paymentStatus !== 'refunded') ??
+          checkoutAttempts.find(
+            (row) =>
+              row.paymentStatus === 'refund_failed' ||
+              (row.paymentStatus === 'expired' && row.paypalOrderId !== null),
+          ));
+      const blocker = inFlight ?? unrefunded;
+
+      if (blocker) {
+        throw new Error(
+          `Refusing to delete ${slug}: ${blocker._id} is ${blocker.paymentStatus ?? 'paid'}${
+            inFlight ? '' : '. Pass includeUnrefundedPayments to delete it anyway'
+          }`,
+        );
+      }
+
+      for (const row of [...bookings, ...checkoutAttempts]) await ctx.db.delete(row._id);
+      await ctx.db.delete(tour._id);
+      deleted.push({ slug, bookings: bookings.length, checkoutAttempts: checkoutAttempts.length });
+    }
+
+    return deleted;
   },
 });
 

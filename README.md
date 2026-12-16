@@ -67,7 +67,7 @@ The operator console at `/admin` uses [Convex Auth](https://labs.convex.dev/auth
 | `bun run build` | Production build |
 | `bun run typecheck` | TypeScript check |
 | `bun run test` | Run tests (vitest) |
-| `bun run seed:tours` | Seed tours in Convex through `npx convex run` (add `--prod` for production) |
+| `bun run seed:tours` | Sync Convex tours with `scripts/tour-catalog.ts` through `npx convex run` (add `--prod` for production). Deletes tours not in the catalog unless they are the test tour or have Checkout Attempts or Bookings |
 | `bun run seed:test-tour` | Create the $1 test tour (add `--prod` for production). See [Testing production](#testing-production) |
 
 ## Deployment
