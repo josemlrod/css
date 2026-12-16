@@ -150,6 +150,7 @@ describe('tours', () => {
       { table: 'checkoutAttempts', tourId: 'tour_1', paymentStatus: 'expired', paypalOrderId: null },
       { table: 'checkoutAttempts', tourId: 'tour_2', paymentStatus: 'pending' },
       { table: 'checkoutAttempts', tourId: 'tour_4', paymentStatus: 'expired', paypalOrderId: 'order' },
+      { table: 'checkoutAttempts', tourId: 'tour_5', paymentStatus: 'expired', paypalOrderId: null },
     ]);
     await seedHandler(ctx, {
       tours: [
@@ -157,6 +158,7 @@ describe('tours', () => {
         { slug: 'food', name: 'Food' },
         { slug: 'test-tour', name: 'Test tour', test: true },
         { slug: 'river', name: 'River' },
+        { slug: 'tails', name: 'Tails' },
       ],
     });
     const deleteHandler = (deleteToursWithCheckoutHistory as unknown as {
@@ -171,6 +173,9 @@ describe('tours', () => {
       deleteHandler(ctx, { slugs: ['food'], includeUnrefundedPayments: true }),
     ).rejects.toThrow('history_3 is pending');
     await expect(deleteHandler(ctx, { slugs: ['river'] })).rejects.toThrow('history_4 is expired. Pass');
+    await expect(deleteHandler(ctx, { slugs: ['tails'] })).resolves.toEqual([
+      { slug: 'tails', bookings: 0, checkoutAttempts: 1 },
+    ]);
     await expect(
       deleteHandler(ctx, { slugs: ['ghost', 'missing'], includeUnrefundedPayments: true }),
     ).resolves.toEqual([
