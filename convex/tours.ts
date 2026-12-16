@@ -127,7 +127,11 @@ export const deleteToursWithCheckoutHistory = internalMutation({
       const unrefunded = includeUnrefundedPayments
         ? undefined
         : (bookings.find((row) => row.paymentStatus !== 'refunded') ??
-          checkoutAttempts.find((row) => row.paymentStatus === 'refund_failed'));
+          checkoutAttempts.find(
+            (row) =>
+              row.paymentStatus === 'refund_failed' ||
+              (row.paymentStatus === 'expired' && row.paypalOrderId !== null),
+          ));
       const blocker = inFlight ?? unrefunded;
 
       if (blocker) {

@@ -38,6 +38,7 @@ type HistoryRow = {
   table: 'bookings' | 'checkoutAttempts';
   tourId: string;
   paymentStatus?: string;
+  paypalOrderId?: string | null;
 };
 
 function fakeCtx(history: Omit<HistoryRow, '_id'>[] = []) {
@@ -146,14 +147,16 @@ describe('tours', () => {
     const { rows, historyRows, ctx } = fakeCtx([
       { table: 'bookings', tourId: 'tour_1', paymentStatus: 'paid' },
       { table: 'checkoutAttempts', tourId: 'tour_1', paymentStatus: 'paid' },
-      { table: 'checkoutAttempts', tourId: 'tour_1', paymentStatus: 'expired' },
+      { table: 'checkoutAttempts', tourId: 'tour_1', paymentStatus: 'expired', paypalOrderId: null },
       { table: 'checkoutAttempts', tourId: 'tour_2', paymentStatus: 'pending' },
+      { table: 'checkoutAttempts', tourId: 'tour_4', paymentStatus: 'expired', paypalOrderId: 'order' },
     ]);
     await seedHandler(ctx, {
       tours: [
         { slug: 'ghost', name: 'Ghost' },
         { slug: 'food', name: 'Food' },
         { slug: 'test-tour', name: 'Test tour', test: true },
+        { slug: 'river', name: 'River' },
       ],
     });
     const deleteHandler = (deleteToursWithCheckoutHistory as unknown as {
@@ -167,13 +170,14 @@ describe('tours', () => {
     await expect(
       deleteHandler(ctx, { slugs: ['food'], includeUnrefundedPayments: true }),
     ).rejects.toThrow('history_3 is pending');
+    await expect(deleteHandler(ctx, { slugs: ['river'] })).rejects.toThrow('history_4 is expired. Pass');
     await expect(
       deleteHandler(ctx, { slugs: ['ghost', 'missing'], includeUnrefundedPayments: true }),
     ).resolves.toEqual([
       { slug: 'ghost', bookings: 1, checkoutAttempts: 2 },
     ]);
-    expect(rows.map((row) => row.slug)).toEqual(['food', 'test-tour']);
-    expect(historyRows.map((row) => row.tourId)).toEqual(['tour_2']);
+    expect(rows.map((row) => row.slug)).toEqual(['food', 'test-tour', 'river']);
+    expect(historyRows.map((row) => row.tourId)).toEqual(['tour_2', 'tour_4']);
     await expect(deleteHandler(ctx, { slugs: ['test-tour'] })).rejects.toThrow('test tour');
   });
 
